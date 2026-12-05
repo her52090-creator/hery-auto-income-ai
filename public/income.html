@@ -1,0 +1,120 @@
+
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Analisis Pendapatan - HERY AUTO INCOME AI</title>
+<style>
+body{font-family:Arial;background:#101827;color:white;padding:18px}
+.container{max-width:750px;margin:auto}
+.card{background:#1e293b;padding:17px;border-radius:12px;margin:14px 0}
+input{width:100%;padding:12px;margin:8px 0;box-sizing:border-box;border-radius:7px;border:0}
+button{padding:11px 15px;background:#0284c7;color:white;border:0;border-radius:7px;margin:5px}
+.delete{background:#dc2626}
+.stat{font-size:24px;color:#38bdf8;font-weight:bold}
+.item{background:#334155;padding:12px;border-radius:8px;margin:10px 0}
+a{color:#38bdf8}
+</style>
+</head>
+<body>
+<div class="container">
+<h1>HERY AUTO INCOME AI</h1>
+<h2>Analisis Pendapatan YouTube</h2>
+<p><a href="/">Dashboard</a></p>
+
+<div class="card">
+<h3>Masukkan Data Pendapatan</h3>
+<label>Tanggal</label>
+<input type="date" id="tanggal">
+<label>Jumlah Tayangan</label>
+<input type="number" id="views" placeholder="Contoh: 10000">
+<label>Pendapatan (Rupiah)</label>
+<input type="number" id="uang" placeholder="Contoh: 50000">
+<button onclick="simpan()">SIMPAN DATA</button>
+</div>
+
+<div class="card">
+<h3>Total Pendapatan</h3>
+<div class="stat" id="total">Rp0</div>
+<p>Total Tayangan: <b id="totalViews">0</b></p>
+</div>
+
+<div class="card">
+<h3>Riwayat Pendapatan</h3>
+<div id="riwayat"></div>
+</div>
+</div>
+
+<script>
+function rupiah(n){
+ return new Intl.NumberFormat("id-ID",{
+  style:"currency",currency:"IDR",maximumFractionDigits:0
+ }).format(n);
+}
+
+function simpan(){
+ const tanggal=document.getElementById("tanggal").value;
+ const views=Number(document.getElementById("views").value);
+ const uang=Number(document.getElementById("uang").value);
+
+ if(!tanggal || views<0 || uang<0 ||
+ document.getElementById("views").value==="" ||
+ document.getElementById("uang").value===""){
+  alert("Isi semua data dengan benar.");
+  return;
+ }
+
+ const data=JSON.parse(localStorage.getItem("hery_income")||"[]");
+ data.unshift({tanggal,views,uang});
+ localStorage.setItem("hery_income",JSON.stringify(data));
+
+ document.getElementById("views").value="";
+ document.getElementById("uang").value="";
+ tampilkan();
+ alert("Data pendapatan berhasil disimpan!");
+}
+
+function aman(s){
+ return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+}
+
+function hapus(i){
+ const data=JSON.parse(localStorage.getItem("hery_income")||"[]");
+ data.splice(i,1);
+ localStorage.setItem("hery_income",JSON.stringify(data));
+ tampilkan();
+}
+
+function tampilkan(){
+ const data=JSON.parse(localStorage.getItem("hery_income")||"[]");
+ let total=0,views=0;
+
+ data.forEach(x=>{
+  total+=Number(x.uang);
+  views+=Number(x.views);
+ });
+
+ document.getElementById("total").textContent=rupiah(total);
+ document.getElementById("totalViews").textContent=
+ new Intl.NumberFormat("id-ID").format(views);
+
+ const box=document.getElementById("riwayat");
+ if(!data.length){
+  box.innerHTML="<p>Belum ada data pendapatan.</p>";
+  return;
+ }
+
+ box.innerHTML=data.map((x,i)=>`
+ <div class="item">
+ <b>${aman(x.tanggal)}</b>
+ <p>Tayangan: ${Number(x.views).toLocaleString("id-ID")}</p>
+ <p>Pendapatan: ${rupiah(Number(x.uang))}</p>
+ <button class="delete" onclick="hapus(${i})">HAPUS</button>
+ </div>
+ `).join("");
+}
+tampilkan();
+</script>
+</body>
+</html>
