@@ -6,18 +6,10 @@ export default {
     if (url.pathname === "/api/status") {
       return Response.json({
         app: "HERY AUTO INCOME AI V3",
-        status: "online",
-        hosting: "Cloudflare Workers"
+        status: "online"
       });
     }
 
-    return new Response(
-      "HERY AUTO INCOME AI V3 berhasil dijalankan!",
-      {
-        headers: {
-          "Content-Type": "text/plain; charset=utf-8"
-        }
-      }
-    );
+    return env.ASSETS.fetch(request);
   }
 };
