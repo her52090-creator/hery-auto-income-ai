@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Hery AI Video Generator</title>
+<style>
+:root{--bg:#090e1c;--panel:#131d32;--panel2:#0d1629;--line:#293955;--txt:#eef3ff;--muted:#9aabc9;--purple:#8777ff;--green:#3bd4a1}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at top right,#1a2450 0,#090e1c 50%);color:var(--txt);font:15px system-ui,Arial}
+header{padding:22px max(18px,calc((100% - 1080px)/2));border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
+h1{margin:0;font-size:22px}header p{margin:4px 0;color:var(--muted);font-size:13px}
+main{max-width:1080px;margin:24px auto;padding:0 16px}.layout{display:grid;grid-template-columns:1.15fr .85fr;gap:16px}.card{background:var(--panel);border:1px solid var(--line);border-radius:17px;padding:18px;min-width:0}
+h2{font-size:16px;margin:0 0 14px}.muted{color:var(--muted);font-size:13px;line-height:1.5}
+label{display:block;color:var(--muted);font-size:12px;margin:12px 0 5px}
+input,textarea,select{width:100%;padding:11px;background:var(--panel2);color:var(--txt);border:1px solid var(--line);border-radius:10px;font:inherit}
+textarea{min-height:125px;resize:vertical}button{background:var(--purple);border:0;color:white;border-radius:10px;padding:11px 16px;font-weight:700;cursor:pointer;margin-top:12px}
+button.secondary{background:#2a3855}.status{padding:10px 12px;background:var(--panel2);border:1px solid var(--line);border-radius:10px;margin:10px 0;font-size:13px}
+.preview{min-height:260px;background:#080d18;border:1px dashed #405070;border-radius:13px;display:flex;align-items:center;justify-content:center;text-align:center;padding:12px;overflow:hidden}
+.preview video,.preview img{max-width:100%;max-height:440px;border-radius:8px}
+.note{background:#292316;border-left:3px solid #e4b85e;padding:11px;border-radius:8px;color:#f1dfb5;font-size:12px;line-height:1.5}
+details{margin-top:14px;border-top:1px solid var(--line);padding-top:12px}summary{cursor:pointer;font-weight:650}
+@media(max-width:760px){.layout{grid-template-columns:1fr}header{align-items:flex-start}}
+</style></head><body>
+<header><div><h1>🎬 HERY AI VIDEO GENERATOR</h1><p>Self-hosted video AI · Text-to-video · Image-to-video</p></div><div id="engine" class="status">Memeriksa mesin AI…</div></header>
+<main><div class="layout">
+<section class="card"><h2>Buat video baru</h2>
+<label>Deskripsi video / prompt</label><textarea id="prompt" placeholder="Contoh: A cinematic aerial shot of a futuristic city at sunset, smooth camera movement, realistic lighting..."></textarea>
+<label>Foto referensi (opsional, untuk image-to-video)</label><input id="image" type="file" accept="image/png,image/jpeg,image/webp">
+<label>Workflow ComfyUI API (format JSON)</label><textarea id="workflow" placeholder='Tempel workflow JSON dari ComfyUI: Save (API format)'></textarea>
+<p class="muted">Workflow menentukan model dan node yang digunakan. Pilih workflow Wan text-to-video atau image-to-video yang sudah terpasang di mesin milikmu.</p>
+<details><summary>Pengaturan node workflow</summary>
+<label>ID node prompt</label><input id="promptNodeId" placeholder="Contoh: 6">
+<label>Nama input prompt</label><input id="promptInputName" value="text">
+<label>ID node gambar (wajib jika mengunggah foto)</label><input id="imageNodeId" placeholder="Contoh: 12">
+<label>Nama input gambar</label><input id="imageInputName" value="image">
+</details>
+<button onclick="generate()">Mulai membuat video</button>
+<div id="message" class="status">Siapkan workflow model terlebih dahulu.</div>
+</section>
+<section class="card"><h2>Hasil video</h2><div id="preview" class="preview"><span class="muted">Video yang selesai dibuat akan tampil di sini.</span></div>
+<div id="resultInfo" class="muted" style="margin-top:12px"></div>
+<div class="note" style="margin-top:16px">Aplikasi ini tidak mengirim prompt ke layanan video AI pihak ketiga. Server mengirim pekerjaan ke ComfyUI dan model yang berjalan pada mesin yang kamu kendalikan sendiri.</div>
+</section>
+</div>
+<section class="card" style="margin-top:16px"><h2>Status sistem</h2><p class="muted">Aplikasi web dan mesin model adalah dua komponen yang berbeda. Halaman ini menjadi dashboard. Proses generasi dilakukan oleh model open-source yang dipasang pada komputer/server dengan GPU.</p><div id="system" class="status">Belum diperiksa.</div></section>
+</main>
+<script>
+async function check(){
+ const e=document.getElementById("engine"),s=document.getElementById("system");
+ try{const r=await fetch("/api/health");const d=await r.json();if(!r.ok)throw new Error(d.message||d.error);
+ e.textContent="● Mesin AI tersambung";e.style.color="var(--green)";s.textContent="ComfyUI aktif. Aplikasi siap mengirim workflow."}
+ catch(err){e.textContent="○ Mesin AI belum tersambung";e.style.color="#f2c66d";s.textContent=err.message+" — aplikasi web tetap dapat dibuka, tetapi generasi belum dapat berjalan."}
+}
+async function generate(){
+ const msg=document.getElementById("message");msg.textContent="Mengirim pekerjaan…";
+ const fd=new FormData();fd.append("prompt",document.getElementById("prompt").value);
+ fd.append("workflow",document.getElementById("workflow").value);
+ fd.append("promptNodeId",document.getElementById("promptNodeId").value);
+ fd.append("promptInputName",document.getElementById("promptInputName").value);
+ fd.append("imageNodeId",document.getElementById("imageNodeId").value);
+ fd.append("imageInputName",document.getElementById("imageInputName").value);
+ const file=document.getElementById("image").files[0];if(file)fd.append("image",file);
+ try{
+ const r=await fetch("/api/generate",{method:"POST",body:fd});const d=await r.json();if(!r.ok)throw new Error(d.error);
+ msg.textContent="Pekerjaan masuk antrean: "+d.promptId+" — menunggu hasil model…";
+ poll(d.promptId);
+ }catch(e){msg.textContent=e.message}
+}
+async function poll(id){
+ const msg=document.getElementById("message");
+ for(let i=0;i<180;i++){
+  await new Promise(r=>setTimeout(r,3000));
+  try{
+   const r=await fetch("/api/jobs/"+encodeURIComponent(id));const d=await r.json();
+   if(d.status==="completed"){
+    msg.textContent="Selesai diproses.";
+    const output=(d.outputs||[]).find(x=>x.mediaType==="video")||(d.outputs||[])[0];
+    if(!output){document.getElementById("resultInfo").textContent="Proses selesai, tetapi workflow tidak mengembalikan file video/gambar yang dikenali.";return}
+    const q=new URLSearchParams({filename:output.filename,subfolder:output.subfolder||"",type:output.type||"output"});
+    const url="/api/output?"+q.toString();
+    const box=document.getElementById("preview");
+    if(output.mediaType==="image"){box.innerHTML=`<img src="${url}" alt="Hasil AI">`}
+    else{box.innerHTML=`<video controls playsinline src="${url}"></video>`}
+    document.getElementById("resultInfo").innerHTML=`File hasil: ${escapeHtml(output.filename)} · <a style="color:#b7adff" href="${url}" download>Unduh hasil</a>`;
+    return;
+   }
+   if(d.status==="error"){msg.textContent=d.error||"Model gagal memproses.";return}
+   msg.textContent="Sedang diproses oleh mesin AI… ("+(i+1)+")";
+  }catch(e){msg.textContent=e.message;return}
+ }
+ msg.textContent="Masih diproses. Periksa antrean dan hasil di ComfyUI.";
+}
+function escapeHtml(s){return String(s||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+check();
+</script></body></html>
