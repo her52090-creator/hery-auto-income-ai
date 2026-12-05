@@ -1,0 +1,113 @@
+
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HERY AI Content Generator</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#101827;color:#fff;font-family:Arial,sans-serif;padding:20px}
+.container{max-width:750px;margin:auto}
+h1{color:#45d6a0}
+.card{background:#1d293b;padding:20px;border-radius:14px;margin:15px 0}
+label{display:block;margin:14px 0 7px}
+input,select,textarea{width:100%;padding:12px;border:1px solid #42516a;border-radius:8px;background:#101827;color:white}
+button{padding:12px 17px;border:0;border-radius:8px;background:#13b981;color:#061b16;font-weight:bold;margin:8px 5px 8px 0}
+.output{white-space:pre-wrap;line-height:1.6}
+</style>
+</head>
+<body>
+<div class="container">
+<h1>HERY AUTO INCOME AI V3</h1>
+<p>YouTube Content Generator Studio</p>
+
+<div class="card">
+<h2>Buat Konten YouTube</h2>
+
+<label>Jenis konten</label>
+<select id="jenis">
+<option>YouTube Shorts</option>
+<option>Video panjang</option>
+<option>Video musik</option>
+<option>Video edukasi</option>
+</select>
+
+<label>Niche / kategori</label>
+<select id="niche">
+<option>Musik DJ dan Remix</option>
+<option>Musik Dangdut Koplo</option>
+<option>Musik Mandarin</option>
+<option>Fakta dan pengetahuan</option>
+<option>Motivasi</option>
+<option>Teknologi AI</option>
+<option>Hiburan</option>
+</select>
+
+<label>Topik atau judul video</label>
+<input id="topik" placeholder="Contoh: DJ Remix Full Bass 2026">
+
+<label>Target penonton</label>
+<select id="target">
+<option>Indonesia</option>
+<option>Penonton internasional</option>
+<option>Penonton berbahasa Mandarin</option>
+</select>
+
+<button onclick="buatKonten()">GENERATE KONTEN</button>
+</div>
+
+<div class="card">
+<h2>Hasil Generator</h2>
+<div id="hasil" class="output">Hasil konten akan muncul di sini.</div>
+<button onclick="salin()">SALIN HASIL</button>
+</div>
+</div>
+
+<script>
+function buatKonten(){
+ const jenis=document.getElementById("jenis").value;
+ const niche=document.getElementById("niche").value;
+ const topik=document.getElementById("topik").value.trim();
+ const target=document.getElementById("target").value;
+ if(!topik){
+  alert("Masukkan topik video terlebih dahulu.");
+  return;
+ }
+ const judul=topik+" | "+niche+" "+jenis;
+ const deskripsi="Nikmati konten "+niche+" dengan topik "+topik+
+ ". Tonton sampai selesai dan ikuti channel untuk konten berikutnya.";
+ const hashtag="#YouTube #Shorts #"+niche.replace(/[^a-zA-Z0-9]/g,"")+" #AI";
+ const tags=[topik,niche,jenis,"konten YouTube","video AI",target].join(", ");
+ const prompt="Buat video "+jenis+" bertema "+topik+
+ ". Kategori: "+niche+". Target penonton: "+target+
+ ". Gunakan visual menarik, kualitas tinggi, alur jelas dan pembuka yang menarik perhatian.";
+ const hasil=
+ "JUDUL VIDEO\n"+judul+
+ "\n\nDESKRIPSI\n"+deskripsi+
+ "\n\nHASHTAG\n"+hashtag+
+ "\n\nTAGS\n"+tags+
+ "\n\nPROMPT VIDEO AI\n"+prompt;
+ document.getElementById("hasil").textContent=hasil;
+}
+function salin(){
+ const teks=document.getElementById("hasil").textContent;
+ if(!teks || teks==="Hasil konten akan muncul di sini."){
+  alert("Buat konten terlebih dahulu.");
+  return;
+ }
+ if(navigator.clipboard && window.isSecureContext){
+  navigator.clipboard.writeText(teks).then(()=>alert("Berhasil disalin."));
+ }else{
+  const area=document.createElement("textarea");
+  area.value=teks;
+  document.body.appendChild(area);
+  area.select();
+  document.execCommand("copy");
+  area.remove();
+  alert("Berhasil disalin.");
+ }
+}
+</script>
+</body>
+</html>
