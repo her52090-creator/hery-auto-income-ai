@@ -108,6 +108,26 @@ function salin(){
   alert("Berhasil disalin.");
  }
 }
+
+function simpanRiwayat(){
+ const teks=document.getElementById("hasil").textContent;
+
+ if(!teks || teks==="Hasil konten akan muncul di sini."){
+  alert("Buat konten terlebih dahulu.");
+  return;
+ }
+
+ const data=JSON.parse(localStorage.getItem("hery_history")||"[]");
+
+ data.unshift({
+  title:teks.split("\n")[1]||"Konten baru",
+  content:teks,
+  date:new Date().toLocaleString("id-ID")
+ });
+
+ localStorage.setItem("hery_history",JSON.stringify(data));
+ alert("Konten berhasil disimpan ke riwayat!");
+}
 </script>
 </body>
 </html>
