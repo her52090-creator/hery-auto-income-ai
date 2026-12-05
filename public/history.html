@@ -1,0 +1,57 @@
+
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Riwayat Konten - HERY AUTO INCOME AI</title>
+<style>
+body{font-family:Arial,sans-serif;background:#101827;color:white;margin:0;padding:20px}
+.container{max-width:800px;margin:auto}
+h1{color:#38bdf8}
+.card{background:#1e293b;padding:16px;border-radius:12px;margin:14px 0}
+button{background:#0284c7;color:white;border:0;padding:10px 14px;border-radius:7px;margin:5px;cursor:pointer}
+.danger{background:#dc2626}
+textarea{width:100%;min-height:110px;background:#0f172a;color:white;border:1px solid #475569;border-radius:7px;padding:10px;box-sizing:border-box}
+a{color:#38bdf8}
+</style>
+</head>
+<body>
+<div class="container">
+<h1>HERY AUTO INCOME AI</h1>
+<h2>Riwayat Konten</h2>
+<p>Konten yang disimpan dari halaman ini akan tersimpan di perangkat dan browser yang sama.</p>
+<p><a href="/">Kembali ke Dashboard</a> | <a href="/generator.html">Buka Generator</a></p>
+<div id="history"></div>
+</div>
+<script>
+function showHistory(){
+ const data=JSON.parse(localStorage.getItem("hery_history")||"[]");
+ const box=document.getElementById("history");
+ if(!data.length){box.innerHTML="<p>Belum ada konten tersimpan.</p>";return;}
+ box.innerHTML=data.map((item,i)=>`
+ <div class="card">
+ <b>${escapeHTML(item.title||"Konten tanpa judul")}</b>
+ <p>${escapeHTML(item.date||"")}</p>
+ <textarea readonly>${escapeHTML(item.content||"")}</textarea>
+ <button onclick="copyItem(${i})">Salin Konten</button>
+ <button class="danger" onclick="deleteItem(${i})">Hapus</button>
+ </div>`).join("");
+}
+function escapeHTML(s){
+ return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+}
+function copyItem(i){
+ const data=JSON.parse(localStorage.getItem("hery_history")||"[]");
+ if(data[i]) navigator.clipboard.writeText(data[i].content||"");
+}
+function deleteItem(i){
+ const data=JSON.parse(localStorage.getItem("hery_history")||"[]");
+ data.splice(i,1);
+ localStorage.setItem("hery_history",JSON.stringify(data));
+ showHistory();
+}
+showHistory();
+</script>
+</body>
+</html>
