@@ -1,0 +1,8 @@
+
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "hery-auto-income-ai",
+  "main": "src/index.js",
+  "compatibility_date": "2026-12-06",
+  "compatibility_flags": ["nodejs_compat"]
+}
