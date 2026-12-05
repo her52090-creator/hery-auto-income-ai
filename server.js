@@ -9,9 +9,10 @@ const app = express();
 const PORT = Number(process.env.PORT || 3001);
 const COMFY = (process.env.COMFYUI_URL || "http://127.0.0.1:8188").replace(/\/$/, "");
 const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 15 * 1024 * 1024 } });
-
 app.use(express.json({ limit: "15mb" }));
-app.use(express.static(path.join(__dirname, "public")));
+// Serve only the app entry point at /; keep other project files private.
+app.get("/", (_req, res) => res.sendFile(path.join(__dirname, "index.html")));
+app.use("/assets", express.static(path.join(__dirname, "public")));
 const jobs = new Map();
 
 async function comfyFetch(route, options={}) {
@@ -22,7 +23,6 @@ async function comfyFetch(route, options={}) {
   }
   return r;
 }
-
 app.get("/api/health", async (_req,res) => {
   try {
     const r = await comfyFetch("/system_stats");
@@ -33,7 +33,6 @@ app.get("/api/health", async (_req,res) => {
       message:"Mesin model lokal belum tersambung. Jalankan ComfyUI pada komputer/server milik sendiri." });
   }
 });
-
 app.post("/api/generate", upload.single("image"), async (req,res) => {
   try {
     const prompt = String(req.body.prompt || "").trim();
@@ -43,14 +42,12 @@ app.post("/api/generate", upload.single("image"), async (req,res) => {
     catch { return res.status(400).json({error:"Workflow API JSON tidak valid."}); }
     if (!workflow || typeof workflow !== "object" || Array.isArray(workflow))
       return res.status(400).json({error:"Workflow harus berupa object JSON ComfyUI API."});
-
     const promptNodeId = String(req.body.promptNodeId || "");
     const promptInputName = String(req.body.promptInputName || "text");
     if (promptNodeId) {
       if (!workflow[promptNodeId]?.inputs) return res.status(400).json({error:"Node prompt tidak ditemukan dalam workflow."});
       workflow[promptNodeId].inputs[promptInputName] = prompt;
     }
-
     if (req.file) {
       const imageNodeId = String(req.body.imageNodeId || "");
       const imageInputName = String(req.body.imageInputName || "image");
@@ -64,11 +61,9 @@ app.post("/api/generate", upload.single("image"), async (req,res) => {
       const imageData = await uploaded.json();
       workflow[imageNodeId].inputs[imageInputName] = imageData.name;
     }
-
     const clientId = crypto.randomUUID();
     const queued = await comfyFetch("/prompt", {
-      method:"POST",
-      headers:{"Content-Type":"application/json"},
+      method:"POST", headers:{"Content-Type":"application/json"},
       body:JSON.stringify({prompt:workflow, client_id:clientId})
     });
     const result = await queued.json();
@@ -80,7 +75,6 @@ app.post("/api/generate", upload.single("image"), async (req,res) => {
     res.status(502).json({error:e.message || "Gagal mengirim pekerjaan ke mesin AI lokal."});
   }
 });
-
 app.get("/api/jobs/:id", async (req,res) => {
   try {
     const r = await comfyFetch("/history/" + encodeURIComponent(req.params.id));
@@ -97,7 +91,6 @@ app.get("/api/jobs/:id", async (req,res) => {
     res.json({status, outputs, error: status==="error" ? "Proses model gagal. Periksa terminal ComfyUI." : undefined});
   } catch(e) { res.status(502).json({error:e.message}); }
 });
-
 app.get("/api/output", async (req,res) => {
   try {
     const params = new URLSearchParams({
@@ -113,5 +106,4 @@ app.get("/api/output", async (req,res) => {
     res.send(bytes);
   } catch(e) { res.status(502).send(e.message); }
 });
-
-app.listen(PORT,"127.0.0.1",()=>console.log(`Hery AI Video Generator V1.0: http://localhost:${PORT}`));
+app.listen(PORT, "127.0.0.1", ()=>console.log(`HERY AUTO INCOME AI V3: http://127.0.0.1:${PORT}`));
