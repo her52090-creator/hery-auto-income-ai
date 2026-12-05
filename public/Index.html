@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>HERY AUTO INCOME AI V3</title>
+<style>
+:root{--bg:#090e1c;--panel:#131d32;--panel2:#0d1629;--line:#293955;--txt:#eef3ff;--muted:#9aabc9;--purple:#8777ff;--green:#3bd4a1;--gold:#e4b85e}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at top right,#1a2450 0,#090e1c 52%);color:var(--txt);font:15px system-ui,Arial}
+header{padding:18px max(16px,calc((100% - 1120px)/2));border-bottom:1px solid var(--line);background:#0b1224;position:sticky;top:0;z-index:5}
+.brand{display:flex;align-items:center;gap:12px}.logo{width:42px;height:42px;border-radius:13px;background:linear-gradient(135deg,#8777ff,#3bd4a1);display:grid;place-items:center;color:#fff;font-weight:900;font-size:22px}
+h1{font-size:19px;margin:0}header p{margin:3px 0;color:var(--muted);font-size:12px}
+nav{display:flex;gap:7px;overflow:auto;padding-top:14px}nav button,.btn{border:1px solid var(--line);background:#202e4b;color:var(--txt);border-radius:10px;padding:10px 13px;font-weight:700;white-space:nowrap;cursor:pointer}nav button.active,.btn.primary{background:var(--purple);color:white;border-color:var(--purple)}
+main{max-width:1120px;margin:22px auto;padding:0 15px}.page{display:none}.page.active{display:block}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.stats{grid-template-columns:repeat(3,minmax(0,1fr))}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px;min-width:0;margin-bottom:14px}
+h2{font-size:17px;margin:0 0 12px}h3{font-size:14px;margin:0 0 10px}.muted{color:var(--muted);font-size:13px;line-height:1.5}
+label{display:block;color:var(--muted);font-size:12px;margin:11px 0 5px}
+input,textarea,select{width:100%;padding:11px;background:var(--panel2);color:var(--txt);border:1px solid var(--line);border-radius:10px;font:inherit}
+textarea{min-height:105px;resize:vertical}button{font:inherit}.btn{margin:10px 7px 0 0}.btn.secondary{background:#2a3855}.status{padding:10px 12px;background:var(--panel2);border:1px solid var(--line);border-radius:10px;margin:10px 0;font-size:13px;overflow-wrap:anywhere}
+.preview{min-height:210px;background:#080d18;border:1px dashed #405070;border-radius:13px;display:flex;align-items:center;justify-content:center;text-align:center;padding:12px;overflow:hidden}
+.preview video,.preview img{max-width:100%;max-height:440px;border-radius:8px}.note{background:#292316;border-left:3px solid var(--gold);padding:11px;border-radius:8px;color:#f1dfb5;font-size:12px;line-height:1.5}
+details{margin-top:14px;border-top:1px solid var(--line);padding-top:12px}summary{cursor:pointer;font-weight:650}
+.big{font-size:23px;font-weight:800;margin-top:5px}.label{font-size:12px;color:var(--muted)}.item{padding:10px 0;border-bottom:1px solid var(--line)}.item:last-child{border:0}
+.row{display:flex;justify-content:space-between;align-items:center;gap:8px}.pill{font-size:11px;background:#27365a;color:#cbd6ff;border-radius:30px;padding:4px 8px}
+.result{white-space:pre-wrap;background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:12px;min-height:90px;line-height:1.5;overflow-wrap:anywhere}
+a{color:#b7adff}footer{text-align:center;color:var(--muted);font-size:11px;padding:22px}
+@media(max-width:760px){.grid{grid-template-columns:1fr}.stats{grid-template-columns:repeat(2,minmax(0,1fr))}header{position:static}main{margin:14px auto}}
+</style></head>
+<body>
+<header><div class="brand"><div class="logo">H</div><div><h1>HERY AUTO INCOME AI <span class="pill">V3</span></h1><p>All-in-one YouTube content command center</p></div></div>
+<nav id="nav">
+<button class="active" data-page="dashboard">Dashboard</button>
+<button data-page="video">AI Video</button>
+<button data-page="content">Konten & Musik</button>
+<button data-page="planner">Jadwal Konten</button>
+<button data-page="income">Penghasilan</button>
+</nav></header>
+<main>
+<section id="dashboard" class="page active">
+ <div class="row"><div><h2>Dashboard Utama</h2><div class="muted">Ringkasan aktivitas kreator konten</div></div><span class="pill">Persetujuan manual</span></div>
+ <div class="grid stats">
+  <div class="card"><div class="label">Ide tersimpan</div><div class="big" id="statIdeas">0</div></div>
+  <div class="card"><div class="label">Rencana konten</div><div class="big" id="statPlans">0</div></div>
+  <div class="card"><div class="label">Penghasilan tercatat</div><div class="big" id="statIncome">Rp0</div></div>
+ </div>
+ <div class="grid">
+  <div class="card"><h3>🚀 Alur kerja</h3><div class="item">1. Buat ide, lagu, atau prompt video</div><div class="item">2. Simpan dan atur jadwal konten</div><div class="item">3. Produksi serta periksa hasil</div><div class="item">4. Unggah sendiri setelah disetujui</div></div>
+  <div class="card"><h3>🔧 Status mesin video</h3><div id="engineDash" class="status">Memeriksa server…</div><p class="muted">Generator video tetap memakai server Node.js dan ComfyUI milikmu.</p><div class="note">Dashboard ini tidak menjamin pendapatan. Catat hanya penghasilan yang benar-benar diterima. Jangan masukkan password atau API key di halaman ini.</div></div>
+ </div>
+ <div class="card"><h3>Aktivitas terbaru</h3><div id="recent" class="muted">Belum ada aktivitas.</div></div>
+</section>
+
+<section id="video" class="page">
+ <h2>🎬 HERY AI VIDEO GENERATOR</h2><p class="muted">Mempertahankan workflow ComfyUI API, text-to-video, dan image-to-video dari aplikasi lama.</p>
+ <div class="grid">
+  <section class="card"><h3>Buat video baru</h3>
+   <label>Deskripsi video / prompt</label><textarea id="prompt" placeholder="Contoh: A cinematic aerial shot of a futuristic city at sunset..."></textarea>
+   <label>Foto referensi (opsional, image-to-video)</label><input id="image" type="file" accept="image/png,image/jpeg,image/webp">
+   <label>Workflow ComfyUI API (format JSON)</label><textarea id="workflow" placeholder="Tempel workflow JSON dari ComfyUI: Save (API format)"></textarea>
+   <p class="muted">Gunakan workflow API yang sesuai dengan model yang sudah terpasang di mesin ComfyUI milikmu.</p>
+   <details><summary>Pengaturan node workflow</summary>
+    <label>ID node prompt</label><input id="promptNodeId" placeholder="Contoh: 6">
+    <label>Nama input prompt</label><input id="promptInputName" value="text">
+    <label>ID node gambar (wajib jika mengunggah foto)</label><input id="imageNodeId" placeholder="Contoh: 12">
+    <label>Nama input gambar</label><input id="imageInputName" value="image">
+   </details>
+   <button class="btn primary" id="generateVideo">Mulai membuat video</button><div id="message" class="status">Siapkan workflow model terlebih dahulu.</div>
+  </section>
+  <section class="card"><h3>Hasil video</h3><div id="preview" class="preview"><span class="muted">Video atau gambar hasil akan tampil di sini.</span></div><div id="resultInfo" class="muted" style="margin-top:12px"></div>
+   <div class="note" style="margin-top:14px">Aplikasi mengirim pekerjaan ke ComfyUI yang berjalan pada mesin/server yang kamu kendalikan. GitHub sendiri bukan mesin pembuat video.</div>
+  </section>
+ </div>
+ <div class="card"><h3>Status sistem</h3><div id="system" class="status">Belum diperiksa.</div><button class="btn secondary" id="checkEngine">Periksa koneksi ulang</button></div>
+</section>
+
+<section id="content" class="page">
+ <h2>✨ Generator Konten & Musik</h2><p class="muted">Membuat draf metadata YouTube dan prompt produksi musik. Generator ini berbasis template, bukan AI cloud yang sudah terhubung.</p>
+ <div class="grid">
+  <div class="card">
+   <label>Topik / judul lagu / ide video</label><input id="topic" placeholder="Contoh: Dangdut koplo full gendang">
+   <label>Jenis konten</label><select id="kind"><option>YouTube Shorts</option><option>Video panjang YouTube</option><option>Musik / DJ Remix</option><option>Pop / Dangdut / Rock</option><option>Video edukasi</option></select>
+   <label>Bahasa</label><select id="language"><option>Bahasa Indonesia</option><option>English</option><option>Mandarin</option><option>Sunda</option></select>
+   <label>Nuansa / gaya</label><select id="mood"><option>Enerjik dan menarik</option><option>Emosional dan menyentuh</option><option>Lucu dan menghibur</option><option>Informatif dan jelas</option><option>DJ full bass dan jedag-jedug</option></select>
+   <button class="btn primary" id="makeDraft">Buat draf konten</button>
+  </div>
+  <div class="card"><h3>Hasil draf</h3><div id="draft" class="result">Hasil akan tampil di sini.</div><button class="btn secondary" id="copyDraft">Salin draf</button><button class="btn" id="saveDraft">Simpan ide</button></div>
+ </div>
+ <div class="card"><h3>🖼️ Prompt thumbnail</h3><label>Konsep gambar thumbnail</label><input id="thumbTopic" placeholder="Contoh: penyanyi dangdut di panggung konser">
+ <button class="btn primary" id="makeThumb">Buat prompt thumbnail</button><div id="thumbResult" class="result" style="margin-top:10px">Prompt thumbnail akan tampil di sini.</div></div>
+</section>
+
+<section id="planner" class="page">
+ <h2>📅 Jadwal & Rencana Konten</h2><div class="card">
+ <label>Judul / topik konten</label><input id="planTitle" placeholder="Masukkan judul konten">
+ <label>Tanggal rencana</label><input id="planDate" type="date">
+ <label>Status</label><select id="planStatus"><option>Ide</option><option>Dalam produksi</option><option>Siap diperiksa</option><option>Sudah diunggah</option></select>
+ <button class="btn primary" id="addPlan">Tambah rencana</button></div>
+ <div class="card"><h3>Daftar rencana</h3><div id="plans" class="muted">Belum ada rencana konten.</div></div>
+</section>
+
+<section id="income" class="page">
+ <h2>💰 Catatan Penghasilan</h2><p class="muted">Masukkan pendapatan yang benar-benar kamu terima dari YouTube atau sumber lain.</p>
+ <div class="card"><label>Sumber penghasilan</label><select id="incomeSource"><option>YouTube</option><option>Sponsor</option><option>Konten / jasa desain</option><option>Lainnya</option></select>
+ <label>Jumlah (Rupiah)</label><input id="incomeAmount" type="number" min="0" placeholder="Contoh: 150000">
+ <label>Tanggal diterima</label><input id="incomeDate" type="date">
+ <button class="btn primary" id="addIncome">Simpan catatan</button></div>
+ <div class="card"><div class="row"><h3>Riwayat penghasilan</h3><strong id="incomeTotal">Rp0</strong></div><div id="incomes" class="muted">Belum ada catatan.</div></div>
+</section>
+</main>
+<footer>HERY AUTO INCOME AI V3 · Data planner dan catatan disimpan di browser perangkat ini.</footer>
+<script>
+const $=id=>document.getElementById(id);
+const read=(key,def=[])=>{try{return JSON.parse(localStorage.getItem(key))||def}catch{return def}};
+const write=(key,val)=>localStorage.setItem(key,JSON.stringify(val));
+let ideas=read("hery_v3_ideas"),plans=read("hery_v3_plans"),incomes=read("hery_v3_income"),draftText="";
+const rupiah=n=>new Intl.NumberFormat("id-ID",{style:"currency",currency:"IDR",maximumFractionDigits:0}).format(Number(n)||0);
+function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+document.querySelectorAll("nav button").forEach(b=>b.addEventListener("click",()=>{document.querySelectorAll("nav button").forEach(x=>x.classList.remove("active"));document.querySelectorAll(".page").forEach(x=>x.classList.remove("active"));b.classList.add("active");$(b.dataset.page).classList.add("active")}));
+function refresh(){
+ $("statIdeas").textContent=ideas.length;$("statPlans").textContent=plans.length;
+ const total=incomes.reduce((sum,x)=>sum+Number(x.amount||0),0);$("statIncome").textContent=rupiah(total);$("incomeTotal").textContent=rupiah(total);
+ $("recent").innerHTML=ideas.length?ideas.slice(-4).reverse().map(x=>`<div class="item"><b>${esc(x.topic)}</b><div class="muted">${esc(x.kind)} · ${esc(x.date)}</div></div>`).join(""):"Belum ada aktivitas.";
+ $("plans").innerHTML=plans.length?plans.map((x,i)=>`<div class="item row"><div><b>${esc(x.title)}</b><div class="muted">${esc(x.date||"Tanggal belum diatur")} · ${esc(x.status)}</div></div><button class="btn secondary" onclick="removePlan(${i})">Hapus</button></div>`).join(""):"Belum ada rencana konten.";
+ $("incomes").innerHTML=incomes.length?incomes.slice().reverse().map((x,j)=>`<div class="item row"><div><b>${rupiah(x.amount)}</b><div class="muted">${esc(x.source)} · ${esc(x.date)}</div></div><button class="btn secondary" onclick="removeIncome(${incomes.length-1-j})">Hapus</button></div>`).join(""):"Belum ada catatan.";
+}
+window.removePlan=i=>{plans.splice(i,1);write("hery_v3_plans",plans);refresh()};
+window.removeIncome=i=>{incomes.splice(i,1);write("hery_v3_income",incomes);refresh()};
+$("makeDraft").onclick=()=>{
+ const topic=$("topic").value.trim();if(!topic)return alert("Isi topik terlebih dahulu.");
+ const kind=$("kind").value,lang=$("language").value,mood=$("mood").value;
+ const title=lang==="English"?`${topic} — Watch Until the End!`:lang==="Mandarin"?`${topic}：精彩内容不容错过！`:`${topic} — Tonton Sampai Selesai!`;
+ const description=`Konten ${kind} tentang ${topic}. Nuansa: ${mood}. Terima kasih sudah menonton. Sampaikan pendapatmu di kolom komentar.`;
+ const tags="#YouTube #YouTubeShorts #HeryMusical #KontenKreator #"+topic.replace(/[^a-z0-9]/gi,"");
+ const musicPrompt=`Buat konsep produksi musik berbahasa ${lang}, tema "${topic}", nuansa ${mood}. Jenis: ${kind}. Jelaskan tempo, instrumen, karakter vokal, struktur intro-verse-chorus-outro, serta arahan mixing. Pastikan melodi dan lirik orisinal.`;
+ const videoPrompt=`Buat ${kind} bertema "${topic}" dalam ${lang}. Nuansa: ${mood}. Susun hook pembuka, isi utama yang jelas, dan penutup singkat. Visual orisinal, audio berizin, dan hindari klaim yang tidak terbukti.`;
+ draftText=`JUDUL:\\n${title}\\n\\nDESKRIPSI:\\n${description}\\n\\nHASHTAG:\\n${tags}\\n\\nPROMPT PRODUKSI:\\n${kind.includes("Musik")||kind.includes("Pop")?musicPrompt:videoPrompt}`;
+ $("draft").textContent=draftText;
+};
+$("copyDraft").onclick=async()=>{if(!draftText)return alert("Buat draf terlebih dahulu.");try{await navigator.clipboard.writeText(draftText);alert("Draf disalin.")}catch{alert("Salin tidak tersedia. Tekan lama teks untuk menyalin.")}};
+$("saveDraft").onclick=()=>{const topic=$("topic").value.trim();if(!topic||!draftText)return alert("Buat draf terlebih dahulu.");ideas.push({topic,kind:$("kind").value,date:new Date().toLocaleDateString("id-ID"),draft:draftText});write("hery_v3_ideas",ideas);refresh();alert("Ide tersimpan di browser ini.")};
+$("makeThumb").onclick=()=>{const t=$("thumbTopic").value.trim();if(!t)return alert("Masukkan konsep thumbnail.");$("thumbResult").textContent=`Create a high-impact 16:9 YouTube thumbnail about "${t}". Strong central subject, expressive but natural composition, cinematic lighting, sharp details, clear visual hierarchy, vivid yet balanced colors, uncluttered background, readable negative space for title text. Do not include logos or copyrighted characters unless authorized.`};
+$("addPlan").onclick=()=>{const title=$("planTitle").value.trim();if(!title)return alert("Isi judul konten.");plans.push({title,date:$("planDate").value,status:$("planStatus").value});write("hery_v3_plans",plans);$("planTitle").value="";refresh()};
+$("addIncome").onclick=()=>{const amount=Number($("incomeAmount").value);if(!(amount>0))return alert("Masukkan jumlah lebih dari nol.");incomes.push({amount,source:$("incomeSource").value,date:$("incomeDate").value||new Date().toISOString().slice(0,10)});write("hery_v3_income",incomes);$("incomeAmount").value="";refresh()};
+
+async function checkEngine(){
+ const e=$("engineDash"),s=$("system");e.textContent="Memeriksa koneksi…";if(s)s.textContent="Memeriksa koneksi…";
+ try{const r=await fetch("/api/health");const d=await r.json();if(!r.ok)throw new Error(d.message||d.error||"Server tidak tersedia.");
+ e.textContent="● ComfyUI tersambung";e.style.color="var(--green)";if(s)s.textContent="ComfyUI aktif. Workflow dapat dikirim."}
+ catch(err){e.textContent="○ Mesin video belum tersambung";e.style.color="var(--gold)";if(s)s.textContent=err.message+" — dashboard dan generator konten tetap bisa digunakan."}
+}
+async function generateVideo(){
+ const msg=$("message");msg.textContent="Mengirim pekerjaan ke server…";
+ const fd=new FormData();fd.append("prompt",$("prompt").value);fd.append("workflow",$("workflow").value);
+ fd.append("promptNodeId",$("promptNodeId").value);fd.append("promptInputName",$("promptInputName").value);
+ fd.append("imageNodeId",$("imageNodeId").value);fd.append("imageInputName",$("imageInputName").value);
+ const file=$("image").files[0];if(file)fd.append("image",file);
+ try{const r=await fetch("/api/generate",{method:"POST",body:fd});const d=await r.json();if(!r.ok)throw new Error(d.error||"Gagal mengirim pekerjaan.");
+ msg.textContent="Pekerjaan masuk antrean: "+d.promptId+" — menunggu hasil model…";pollJob(d.promptId)}
+ catch(e){msg.textContent=e.message}
+}
+async function pollJob(id){
+ const msg=$("message");
+ for(let i=0;i<180;i++){
+  await new Promise(r=>setTimeout(r,3000));
+  try{const r=await fetch("/api/jobs/"+encodeURIComponent(id));const d=await r.json();if(!r.ok)throw new Error(d.error||"Gagal memeriksa antrean.");
+   if(d.status==="completed"){
+    msg.textContent="Selesai diproses.";const output=(d.outputs||[]).find(x=>x.mediaType==="video")||(d.outputs||[])[0];
+    if(!output){$("resultInfo").textContent="Proses selesai, tetapi tidak ada file hasil yang dikenali.";return}
+    const q=new URLSearchParams({filename:output.filename,subfolder:output.subfolder||"",type:output.type||"output"}),url="/api/output?"+q.toString();
+    $("preview").innerHTML=output.mediaType==="image"?`<img src="${url}" alt="Hasil AI">`:`<video controls playsinline src="${url}"></video>`;
+    $("resultInfo").innerHTML=`File hasil: ${esc(output.filename)} · <a href="${url}" download>Unduh hasil</a>`;return;
+   }
+   if(d.status==="error"){msg.textContent=d.error||"Model gagal memproses.";return}
+   msg.textContent="Sedang diproses oleh mesin AI… ("+(i+1)+")";
+  }catch(e){msg.textContent=e.message;return}
+ }
+ msg.textContent="Masih diproses. Periksa antrean di ComfyUI.";
+}
+$("generateVideo").onclick=generateVideo;$("checkEngine").onclick=checkEngine;
+refresh();checkEngine();
+</script></body></html>
