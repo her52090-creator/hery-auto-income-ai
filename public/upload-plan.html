@@ -1,0 +1,105 @@
+
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rencana Upload - HERY AUTO INCOME AI</title>
+<style>
+body{font-family:Arial;background:#101827;color:white;padding:18px}
+.container{max-width:700px;margin:auto}
+.card{background:#1e293b;padding:18px;border-radius:12px;margin:15px 0}
+input,select{width:100%;padding:12px;margin:8px 0;box-sizing:border-box;border-radius:7px;border:0}
+button{padding:11px 15px;background:#0284c7;color:white;border:0;border-radius:7px;margin:5px;cursor:pointer}
+.delete{background:#dc2626}
+.item{background:#334155;padding:12px;border-radius:8px;margin:10px 0}
+a{color:#38bdf8}
+</style>
+</head>
+<body>
+<div class="container">
+<h1>HERY AUTO INCOME AI</h1>
+<h2>Rencana Upload YouTube</h2>
+<p><a href="/">Dashboard</a> | <a href="/generator.html">Generator</a></p>
+
+<div class="card">
+<h3>Tambah Rencana Upload</h3>
+<input id="judul" placeholder="Judul video">
+<input id="jadwal" type="datetime-local">
+<select id="kategori">
+<option>Musik DJ Remix</option>
+<option>Dangdut Koplo</option>
+<option>Mandarin Music</option>
+<option>Video Motivasi</option>
+<option>Konten Edukasi</option>
+</select>
+<select id="status">
+<option>Draft</option>
+<option>Siap Upload</option>
+<option>Sudah Upload</option>
+</select>
+<button onclick="simpan()">SIMPAN RENCANA</button>
+</div>
+
+<div class="card">
+<h3>Daftar Rencana Upload</h3>
+<div id="daftar"></div>
+</div>
+</div>
+
+<script>
+function simpan(){
+ const judul=document.getElementById("judul").value.trim();
+ const jadwal=document.getElementById("jadwal").value;
+ const kategori=document.getElementById("kategori").value;
+ const status=document.getElementById("status").value;
+
+ if(!judul || !jadwal){
+  alert("Isi judul dan jadwal terlebih dahulu.");
+  return;
+ }
+
+ const data=JSON.parse(localStorage.getItem("hery_upload_plan")||"[]");
+ data.unshift({judul,jadwal,kategori,status});
+ localStorage.setItem("hery_upload_plan",JSON.stringify(data));
+
+ document.getElementById("judul").value="";
+ document.getElementById("jadwal").value="";
+ tampilkan();
+ alert("Rencana upload berhasil disimpan!");
+}
+
+function tampilkan(){
+ const data=JSON.parse(localStorage.getItem("hery_upload_plan")||"[]");
+ const daftar=document.getElementById("daftar");
+
+ if(!data.length){
+  daftar.innerHTML="<p>Belum ada rencana upload.</p>";
+  return;
+ }
+
+ daftar.innerHTML=data.map((x,i)=>`
+ <div class="item">
+ <b>${aman(x.judul)}</b>
+ <p>Jadwal: ${aman(x.jadwal)}</p>
+ <p>Kategori: ${aman(x.kategori)}</p>
+ <p>Status: ${aman(x.status)}</p>
+ <button class="delete" onclick="hapus(${i})">HAPUS</button>
+ </div>
+ `).join("");
+}
+
+function aman(teks){
+ return String(teks).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+}
+
+function hapus(i){
+ const data=JSON.parse(localStorage.getItem("hery_upload_plan")||"[]");
+ data.splice(i,1);
+ localStorage.setItem("hery_upload_plan",JSON.stringify(data));
+ tampilkan();
+}
+tampilkan();
+</script>
+</body>
+</html>
