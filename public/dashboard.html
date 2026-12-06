@@ -555,6 +555,47 @@ function generateContentPlan() {
 <script>
 let videoProjects = [];
 
+async function loadVideoProjects() {
+  try {
+    const response = await fetch("/api/video-projects");
+    const data = await response.json();
+
+    if (!response.ok) {
+      throw new Error(data.error || "Gagal memuat proyek");
+    }
+
+    videoProjects = data.projects || [];
+    renderVideoProjects();
+  } catch (error) {
+    console.error("Gagal memuat proyek:", error);
+  }
+}
+
+async function saveVideoProjects() {
+  try {
+    const response = await fetch("/api/video-projects", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({
+        projects: videoProjects
+      })
+    });
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      throw new Error(data.error || "Gagal menyimpan");
+    }
+
+    return true;
+  } catch (error) {
+    alert("Proyek gagal disimpan: " + error.message);
+    return false;
+  }
+}
+
 function addVideoProject() {
   const title = document.getElementById("projectTitle").value.trim();
   const type = document.getElementById("projectType").value;
