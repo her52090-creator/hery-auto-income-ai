@@ -354,7 +354,62 @@ if (!channelResponse.ok) {
         <p><a href="/youtube.html">Kembali ke halaman YouTube</a></p>
       `);
     }
+// HERY AI VIDEO PROJECT STORAGE
+if (
+  path === "/api/video-projects" &&
+  (method === "GET" || method === "POST")
+) {
+  try {
+    const sid = await getSession(request, env);
 
+    if (!sid) {
+      return Response.json(
+        { error: "Login diperlukan" },
+        { status: 401 }
+      );
+    }
+
+    if (method === "GET") {
+      const stored = await env.HERY_KV.get("video_projects");
+      const projects = stored ? JSON.parse(stored) : [];
+
+      return Response.json({ success: true, projects });
+    }
+
+    const body = await request.json();
+
+    if (!Array.isArray(body.projects) || body.projects.length > 100) {
+      return Response.json(
+        { error: "Format proyek tidak valid" },
+        { status: 400 }
+      );
+    }
+
+    const projects = body.projects.map(project => ({
+      title: String(project.title || "").slice(0, 200),
+      type: String(project.type || "").slice(0, 100),
+      status: String(project.status || "Ide").slice(0, 30),
+      notes: String(project.notes || "").slice(0, 2000)
+    }));
+
+    await env.HERY_KV.put(
+      "video_projects",
+      JSON.stringify(projects)
+    );
+
+    return Response.json({
+      success: true,
+      message: "Proyek berhasil disimpan",
+      count: projects.length
+    });
+
+  } catch (error) {
+    return Response.json({
+      error: "Penyimpanan proyek gagal",
+      details: error.message
+    }, { status: 500 });
+  }
+}
           if (path === "/api/youtube/dashboard" && method === "GET") {
       try {
       const sid = await getSession(request, env);
