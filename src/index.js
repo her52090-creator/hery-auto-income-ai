@@ -1,13 +1,365 @@
 
+const COOKIE = "hery_admin";
+const REDIRECT_URI =
+  "https://hery-auto-income-ai.her52090.workers.dev/oauth/callback";
+
+const enc = new TextEncoder();
+
+function randomHex(length = 32) {
+  const bytes = crypto.getRandomValues(new Uint8Array(length));
+  return [...bytes].map(x => x.toString(16).padStart(2, "0")).join("");
+}
+
+function b64(bytes) {
+  let s = "";
+  for (const b of bytes) s += String.fromCharCode(b);
+  return btoa(s).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
+
+function unb64(s) {
+  s = s.replace(/-/g, "+").replace(/_/g, "/");
+  s += "=".repeat((4 - s.length % 4) % 4);
+  return Uint8Array.from(atob(s), c => c.charCodeAt(0));
+}
+
+async function sign(value, secret) {
+  const key = await crypto.subtle.importKey(
+    "raw", enc.encode(secret),
+    { name: "HMAC", hash: "SHA-256" },
+    false, ["sign"]
+  );
+  return b64(new Uint8Array(
+    await crypto.subtle.sign("HMAC", key, enc.encode(value))
+  ));
+}
+
+function cookieValue(request) {
+  const cookies = request.headers.get("Cookie") || "";
+  const item = cookies.split(";").map(x => x.trim())
+    .find(x => x.startsWith(COOKIE + "="));
+  return item ? item.substring(COOKIE.length + 1) : "";
+}
+
+async function getSession(request, env) {
+  const value = cookieValue(request);
+  const parts = value.split(".");
+  if (parts.length !== 2) return null;
+
+  const [sid, signature] = parts;
+  const expected = await sign(sid, env.TOKEN_ENCRYPTION_KEY);
+
+  if (signature !== expected) return null;
+
+  const exists = await env.HERY_KV.get("session:" + sid);
+  return exists ? sid : null;
+}
+
+async function encryptData(data, secret) {
+  const rawKey = await crypto.subtle.digest("SHA-256", enc.encode(secret));
+  const key = await crypto.subtle.importKey(
+    "raw", rawKey, "AES-GCM", false, ["encrypt"]
+  );
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const encrypted = await crypto.subtle.encrypt(
+    { name: "AES-GCM", iv },
+    key, enc.encode(JSON.stringify(data))
+  );
+
+  return JSON.stringify({
+    iv: b64(iv),
+    data: b64(new Uint8Array(encrypted))
+  });
+}
+
+async function decryptData(value, secret) {
+  const record = JSON.parse(value);
+  const rawKey = await crypto.subtle.digest("SHA-256", enc.encode(secret));
+  const key = await crypto.subtle.importKey(
+    "raw", rawKey, "AES-GCM", false, ["decrypt"]
+  );
+  const decrypted = await crypto.subtle.decrypt(
+    { name: "AES-GCM", iv: unb64(record.iv) },
+    key, unb64(record.data)
+  );
+  return JSON.parse(new TextDecoder().decode(decrypted));
+}
+
+function escapeHTML(value) {
+  return String(value || "").replace(/[&<>"']/g, c => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;",
+    '"': "&quot;", "'": "&#39;"
+  }[c]));
+}
+
+function page(title, content) {
+  return new Response(`<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>${title}</title>
+<style>
+body{font-family:Arial;background:#101827;color:white;padding:20px}
+main{max-width:500px;margin:40px auto;background:#1e293b;padding:22px;border-radius:12px}
+input,button{width:100%;padding:13px;margin:9px 0;box-sizing:border-box;border-radius:7px}
+input{border:1px solid #475569;background:#0f172a;color:white}
+button{background:#0284c7;color:white;border:0;cursor:pointer}
+a{color:#38bdf8}
+</style>
+</head>
+<body><main>${content}</main></body>
+</html>`, {
+    headers: { "Content-Type": "text/html; charset=utf-8" }
+  });
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
+    const path = url.pathname;
+    const method = request.method;
 
-    if (url.pathname === "/api/status") {
+    if (path === "/api/status") {
       return Response.json({
         app: "HERY AUTO INCOME AI V3",
         status: "online"
       });
+    }
+
+    if (path === "/admin" && method === "GET") {
+      return page("Login HERY AUTO INCOME AI", `
+        <h2>HERY AUTO INCOME AI V3</h2>
+        <p>Login Pengelola Aplikasi</p>
+        <form id="login">
+          <input id="password" type="password"
+            placeholder="Password aplikasi" required>
+          <button>LOGIN</button>
+        </form>
+        <p id="message"></p>
+        <script>
+        document.getElementById("login").onsubmit = async e => {
+          e.preventDefault();
+          const r = await fetch("/api/admin/login", {
+            method:"POST",
+            headers:{"Content-Type":"application/json"},
+            body:JSON.stringify({
+              password:document.getElementById("password").value
+            })
+          });
+          const d = await r.json();
+          if(d.success) location.href="/oauth/login";
+          else document.getElementById("message").textContent =
+            "Login gagal. Periksa password.";
+        };
+        </script>
+      `);
+    }
+
+    if (path === "/api/admin/login" && method === "POST") {
+      if (!env.APP_ACCESS_PASSWORD ||
+          !env.TOKEN_ENCRYPTION_KEY || !env.HERY_KV) {
+        return Response.json({ error: "Konfigurasi belum lengkap" },
+          { status: 500 });
+      }
+
+      let body;
+      try {
+        body = await request.json();
+      } catch {
+        return Response.json({ error: "Permintaan tidak valid" },
+          { status: 400 });
+      }
+
+      if (body.password !== env.APP_ACCESS_PASSWORD) {
+        return Response.json({ success: false }, { status: 401 });
+      }
+
+      const sid = randomHex(32);
+      const signature = await sign(sid, env.TOKEN_ENCRYPTION_KEY);
+
+      await env.HERY_KV.put("session:" + sid, "active", {
+        expirationTtl: 86400
+      });
+
+      return Response.json({ success: true }, {
+        headers: {
+          "Set-Cookie":
+            `${COOKIE}=${sid}.${signature}; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=86400`
+        }
+      });
+    }
+
+    if (path === "/oauth/login" && method === "GET") {
+      const sid = await getSession(request, env);
+      if (!sid) return Response.redirect(url.origin + "/admin", 302);
+
+      const state = randomHex(32);
+      const verifier = randomHex(48);
+      const challengeBytes = await crypto.subtle.digest(
+        "SHA-256", enc.encode(verifier)
+      );
+      const challenge = b64(new Uint8Array(challengeBytes));
+
+      await env.HERY_KV.put("oauth_state:" + state,
+        JSON.stringify({ verifier, sid }),
+        { expirationTtl: 600 }
+      );
+
+      const google = new URL(
+        "https://accounts.google.com/o/oauth2/v2/auth"
+      );
+      google.searchParams.set("client_id", env.GOOGLE_CLIENT_ID);
+      google.searchParams.set("redirect_uri", REDIRECT_URI);
+      google.searchParams.set("response_type", "code");
+      google.searchParams.set("scope",
+        "openid email profile https://www.googleapis.com/auth/youtube.readonly"
+      );
+      google.searchParams.set("access_type", "offline");
+      google.searchParams.set("prompt", "consent");
+      google.searchParams.set("state", state);
+      google.searchParams.set("code_challenge", challenge);
+      google.searchParams.set("code_challenge_method", "S256");
+
+      return Response.redirect(google.toString(), 302);
+    }
+
+    if (path === "/oauth/callback" && method === "GET") {
+      const sid = await getSession(request, env);
+      if (!sid) return Response.redirect(url.origin + "/admin", 302);
+
+      if (url.searchParams.get("error")) {
+        return page("Google Login", `
+          <h2>Login Google belum berhasil</h2>
+          <p>Proses izin Google dibatalkan atau ditolak.</p>
+          <a href="/youtube.html">Kembali</a>
+        `);
+      }
+
+      const state = url.searchParams.get("state");
+      const code = url.searchParams.get("code");
+
+      if (!state || !code) {
+        return new Response("Permintaan OAuth tidak lengkap.", {
+          status: 400
+        });
+      }
+
+      const saved = await env.HERY_KV.get("oauth_state:" + state);
+      if (!saved) {
+        return new Response("State tidak valid atau sudah kedaluwarsa.", {
+          status: 400
+        });
+      }
+
+      await env.HERY_KV.delete("oauth_state:" + state);
+      const stateData = JSON.parse(saved);
+
+      if (stateData.sid !== sid) {
+        return new Response("Pemeriksaan keamanan gagal.", {
+          status: 403
+        });
+      }
+
+      const tokenResponse = await fetch(
+        "https://oauth2.googleapis.com/token", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/x-www-form-urlencoded"
+          },
+          body: new URLSearchParams({
+            code,
+            client_id: env.GOOGLE_CLIENT_ID,
+            client_secret: env.GOOGLE_CLIENT_SECRET,
+            redirect_uri: REDIRECT_URI,
+            grant_type: "authorization_code",
+            code_verifier: stateData.verifier
+          })
+        }
+      );
+
+      const tokens = await tokenResponse.json();
+
+      if (!tokenResponse.ok || !tokens.access_token) {
+        return page("OAuth Error", `
+          <h2>Login Google gagal</h2>
+          <p>Periksa konfigurasi OAuth dan izin API.</p>
+          <a href="/oauth/login">Coba lagi</a>
+        `);
+      }
+
+      const userResponse = await fetch(
+        "https://www.googleapis.com/oauth2/v3/userinfo",
+        { headers: { Authorization: "Bearer " + tokens.access_token } }
+      );
+      const user = userResponse.ok ? await userResponse.json() : {};
+
+      const channelResponse = await fetch(
+        "https://www.googleapis.com/youtube/v3/channels?part=snippet,statistics&mine=true",
+        { headers: { Authorization: "Bearer " + tokens.access_token } }
+      );
+      const channelData = channelResponse.ok
+        ? await channelResponse.json() : {};
+
+      const channel = channelData.items?.[0];
+
+      const record = {
+        tokens,
+        email: user.email || "",
+        channel: channel ? {
+          id: channel.id,
+          title: channel.snippet?.title || "",
+          views: channel.statistics?.viewCount || "0",
+          videos: channel.statistics?.videoCount || "0"
+        } : null,
+        connectedAt: new Date().toISOString()
+      };
+
+      const encrypted = await encryptData(
+        record, env.TOKEN_ENCRYPTION_KEY
+      );
+
+      await env.HERY_KV.put("youtube_connection", encrypted);
+
+      return page("YouTube Terhubung", `
+        <h2>Login Google Berhasil!</h2>
+        <p>Akun: ${escapeHTML(record.email)}</p>
+        <p>Channel: ${escapeHTML(record.channel?.title || "Belum ditemukan")}</p>
+        <p>Token disimpan dalam bentuk terenkripsi.</p>
+        <p><a href="/youtube.html">Kembali ke halaman YouTube</a></p>
+      `);
+    }
+
+    if (path === "/api/youtube/status" && method === "GET") {
+      const sid = await getSession(request, env);
+      if (!sid) return Response.json({ error: "Login diperlukan" },
+        { status: 401 });
+
+      const stored = await env.HERY_KV.get("youtube_connection");
+      if (!stored) return Response.json({ connected: false });
+
+      try {
+        const record = await decryptData(
+          stored, env.TOKEN_ENCRYPTION_KEY
+        );
+        return Response.json({
+          connected: true,
+          email: record.email,
+          channel: record.channel,
+          connectedAt: record.connectedAt
+        });
+      } catch {
+        return Response.json({ error: "Data koneksi tidak dapat dibaca" },
+          { status: 500 });
+      }
+    }
+
+    if (path === "/api/youtube/disconnect" && method === "POST") {
+      const sid = await getSession(request, env);
+      if (!sid) return Response.json({ error: "Login diperlukan" },
+        { status: 401 });
+
+      await env.HERY_KV.delete("youtube_connection");
+      return Response.json({ success: true });
     }
 
     return env.ASSETS.fetch(request);
