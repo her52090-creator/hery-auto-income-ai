@@ -165,9 +165,8 @@ export default {
       encryption: Boolean(env.TOKEN_ENCRYPTION_KEY),
       kv: Boolean(env.HERY_KV)
     }
-  }, { status: 500 });
+    }, { status: 500 });
 }
-      }
 
       let body;
       try {
