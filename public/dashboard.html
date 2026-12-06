@@ -659,5 +659,74 @@ function renderVideoProjects() {
 }
   loadVideoProjects();
 </script>
+  <section style="background:#171717;color:white;padding:20px;border-radius:12px;margin:20px 0">
+  <h2>📤 HERY AI UPLOAD MANAGER</h2>
+  <p>Siapkan informasi video sebelum dipublikasikan ke YouTube.</p>
+
+  <input id="uploadTitle" placeholder="Judul video"
+    style="width:100%;padding:12px;margin:6px 0;box-sizing:border-box">
+
+  <textarea id="uploadDescription" placeholder="Deskripsi video"
+    style="width:100%;height:120px;padding:12px;margin:6px 0;box-sizing:border-box"></textarea>
+
+  <input id="uploadTags" placeholder="Hashtag, contoh: #DJRemix #HeryMusical"
+    style="width:100%;padding:12px;margin:6px 0;box-sizing:border-box">
+
+  <select id="uploadCategory"
+    style="width:100%;padding:12px;margin:6px 0">
+    <option value="10">Music</option>
+    <option value="22">People & Blogs</option>
+    <option value="24">Entertainment</option>
+    <option value="26">Howto & Style</option>
+  </select>
+
+  <button onclick="prepareYouTubeUpload()"
+    style="padding:12px;background:#eab308;color:black;border:0;border-radius:8px">
+    SIAPKAN VIDEO
+  </button>
+
+  <div id="uploadResult" style="margin-top:15px"></div>
+</section>
+
+<script>
+function prepareYouTubeUpload() {
+  const title = document.getElementById("uploadTitle").value.trim();
+  const description = document.getElementById("uploadDescription").value.trim();
+  const tags = document.getElementById("uploadTags").value.trim();
+  const category = document.getElementById("uploadCategory").value;
+  const result = document.getElementById("uploadResult");
+
+  if (!title) {
+    result.textContent = "Masukkan judul video terlebih dahulu.";
+    return;
+  }
+
+  const prepared = {
+    title,
+    description,
+    tags,
+    category,
+    status: "Siap dipublikasikan"
+  };
+
+  const output = document.createElement("textarea");
+  output.style.cssText = "width:100%;height:180px;box-sizing:border-box";
+  output.value = JSON.stringify(prepared, null, 2);
+
+  result.replaceChildren();
+
+  const heading = document.createElement("h3");
+  heading.textContent = "VIDEO SIAP DIPUBLIKASIKAN";
+
+  const copy = document.createElement("button");
+  copy.textContent = "SALIN INFORMASI VIDEO";
+  copy.onclick = () => navigator.clipboard.writeText(output.value);
+
+  const note = document.createElement("p");
+  note.textContent = "Ini adalah persiapan metadata. Video belum diunggah ke YouTube.";
+
+  result.append(heading, output, copy, note);
+}
+</script>
 </body>
 </html>
