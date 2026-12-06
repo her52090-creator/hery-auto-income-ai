@@ -467,5 +467,56 @@ Do not include subtitles or watermarks unless requested.`;
   document.getElementById("videoPromptOutput").value = prompt;
 }
 </script>
+  <section id="content-planner" style="background:#171717;color:white;padding:20px;border-radius:12px;margin:20px 0">
+  <h2>📅 HERY AI CONTENT PLANNER</h2>
+  <p>Buat rencana konten YouTube selama 7 hari.</p>
+
+  <select id="plannerNiche" style="width:100%;padding:12px;margin:8px 0">
+    <option>DJ Remix Full Bass</option>
+    <option>Dangdut Koplo Full Gendang</option>
+    <option>Mandarin DJ Remix</option>
+    <option>Pop Sunda</option>
+    <option>Musik Rock</option>
+    <option>Video AI Shorts</option>
+  </select>
+
+  <button onclick="generateContentPlan()"
+    style="padding:12px;background:#eab308;color:black;border:0;border-radius:8px">
+    BUAT JADWAL 7 HARI
+  </button>
+
+  <div id="contentPlanResult" style="margin-top:15px"></div>
+</section>
+
+<script>
+function generateContentPlan() {
+  const niche = document.getElementById("plannerNiche").value;
+
+  const ideas = [
+    "Konten pembuka yang menarik",
+    "Musik atau video paling energik",
+    "Konten dengan konsep berbeda",
+    "Video pendek dengan bagian terbaik",
+    "Konten cerita atau suasana emosional",
+    "Remix atau variasi konsep populer",
+    "Konten spesial akhir pekan"
+  ];
+
+  const plan = ideas.map((idea, i) =>
+    `Hari ${i + 1}\nTema: ${niche}\nIde: ${idea}\nFormat: ${i % 2 === 0 ? "YouTube Shorts 9:16" : "Video YouTube 16:9"}`
+  ).join("\n\n");
+
+  document.getElementById("contentPlanResult").innerHTML = `
+    <h3>JADWAL KONTEN 7 HARI</h3>
+    <textarea id="contentPlanOutput"
+      style="width:100%;height:300px;box-sizing:border-box"></textarea>
+    <button onclick="navigator.clipboard.writeText(document.getElementById('contentPlanOutput').value)">
+      SALIN JADWAL
+    </button>
+  `;
+
+  document.getElementById("contentPlanOutput").value = plan;
+}
+</script>
 </body>
 </html>
