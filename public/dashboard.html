@@ -937,5 +937,140 @@ async function loadHeryPerformance() {
   }
 }
 </script>
+  <section style="background:#171717;color:white;padding:20px;border-radius:12px;margin:20px 0">
+  <h2>🗓️ HERY AI SCHEDULE PLANNER</h2>
+  <p>Atur rencana publikasi konten YouTube.</p>
+
+  <input id="scheduleTitle" placeholder="Judul video"
+    style="width:100%;padding:12px;margin:6px 0;box-sizing:border-box">
+
+  <input id="scheduleDate" type="date"
+    style="width:100%;padding:12px;margin:6px 0;box-sizing:border-box">
+
+  <input id="scheduleTime" type="time"
+    style="width:100%;padding:12px;margin:6px 0;box-sizing:border-box">
+
+  <select id="scheduleType"
+    style="width:100%;padding:12px;margin:6px 0">
+    <option>YouTube Video 16:9</option>
+    <option>YouTube Shorts 9:16</option>
+    <option>DJ Remix</option>
+    <option>Dangdut Koplo</option>
+    <option>Mandarin Music</option>
+  </select>
+
+  <button onclick="addHerySchedule()"
+    style="padding:12px;background:#eab308;color:black;border:0;border-radius:8px">
+    SIMPAN JADWAL
+  </button>
+
+  <div id="scheduleResult" style="margin-top:15px"></div>
+</section>
+
+<script>
+let herySchedules = [];
+
+async function loadHerySchedules() {
+  const result = document.getElementById("scheduleResult");
+
+  try {
+    const response = await fetch("/api/video-schedules");
+    const data = await response.json();
+
+    if (!response.ok) throw new Error(data.error || "Gagal memuat jadwal");
+
+    herySchedules = data.schedules || [];
+    renderHerySchedules();
+  } catch (error) {
+    result.textContent = "Gagal memuat jadwal: " + error.message;
+  }
+}
+
+async function saveHerySchedules() {
+  const response = await fetch("/api/video-schedules", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ schedules: herySchedules })
+  });
+
+  const data = await response.json();
+
+  if (!response.ok) {
+    throw new Error(data.error || "Gagal menyimpan jadwal");
+  }
+}
+
+async function addHerySchedule() {
+  const title = document.getElementById("scheduleTitle").value.trim();
+  const date = document.getElementById("scheduleDate").value;
+  const time = document.getElementById("scheduleTime").value;
+  const type = document.getElementById("scheduleType").value;
+
+  if (!title || !date || !time) {
+    alert("Lengkapi judul, tanggal, dan jam publikasi.");
+    return;
+  }
+
+  const schedule = { title, date, time, type, status: "Direncanakan" };
+
+  herySchedules.push(schedule);
+
+  try {
+    await saveHerySchedules();
+    renderHerySchedules();
+    document.getElementById("scheduleTitle").value = "";
+    alert("Jadwal berhasil disimpan!");
+  } catch (error) {
+    herySchedules.pop();
+    alert("Gagal menyimpan: " + error.message);
+  }
+}
+
+function renderHerySchedules() {
+  const result = document.getElementById("scheduleResult");
+  result.replaceChildren();
+
+  if (!herySchedules.length) {
+    result.textContent = "Belum ada jadwal publikasi.";
+    return;
+  }
+
+  herySchedules.forEach((schedule, index) => {
+    const card = document.createElement("div");
+    card.style.cssText =
+      "background:#292929;padding:12px;margin:10px 0;border-radius:8px";
+
+    const title = document.createElement("h3");
+    title.textContent = schedule.title;
+
+    const info = document.createElement("p");
+    info.textContent =
+      schedule.date + " | " + schedule.time + " | " +
+      schedule.type + " | " + schedule.status;
+
+    const remove = document.createElement("button");
+    remove.textContent = "HAPUS JADWAL";
+
+    remove.onclick = async () => {
+      const old = [...herySchedules];
+      herySchedules.splice(index, 1);
+
+      try {
+        await saveHerySchedules();
+        renderHerySchedules();
+      } catch (error) {
+        herySchedules = old;
+        renderHerySchedules();
+        alert("Gagal menghapus: " + error.message);
+      }
+    };
+
+    card.append(title, info, remove);
+    result.appendChild(card);
+  });
+}
+
+loadHerySchedules();
+</script>
 </body>
 </html>
