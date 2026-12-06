@@ -149,9 +149,7 @@ export default {
           const d = await r.json();
           if(d.success) location.href="/oauth/login";
           else document.getElementById("message").textContent =
-  "Input: " + (d.debug?.inputLength ?? "?") +
-  " karakter | Secret: " + (d.debug?.secretLength ?? "?") +
-  " karakter";
+  "HTTP " + r.status + " | " + JSON.stringify(d);
         };
         </script>
       `);
