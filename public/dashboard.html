@@ -642,8 +642,11 @@ function renderVideoProjects() {
     const remove = document.createElement("button");
     remove.textContent = "HAPUS PROYEK";
     remove.onclick = () => {
-      videoProjects.splice(index, 1);
-      renderVideoProjects();
+      remove.onclick = async () => {
+  videoProjects.splice(index, 1);
+  renderVideoProjects();
+  await saveVideoProjects();
+};
     };
 
     card.append(title, details, notes, remove);
