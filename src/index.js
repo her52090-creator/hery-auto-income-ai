@@ -170,9 +170,15 @@ export default {
           { status: 400 });
       }
 
-      if (body.password !== env.APP_ACCESS_PASSWORD) {
-        return Response.json({ success: false }, { status: 401 });
-      }
+      const enteredPassword =
+  typeof body.password === "string" ? body.password.trim() : "";
+
+const savedPassword =
+  String(env.APP_ACCESS_PASSWORD || "").trim();
+
+if (!enteredPassword || enteredPassword !== savedPassword) {
+  return Response.json({ success: false }, { status: 401 });
+}
 
       const sid = randomHex(32);
       const signature = await sign(sid, env.TOKEN_ENCRYPTION_KEY);
