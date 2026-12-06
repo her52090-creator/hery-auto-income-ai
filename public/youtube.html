@@ -4,57 +4,110 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Koneksi YouTube - HERY AUTO INCOME AI</title>
+<title>YouTube - HERY AUTO INCOME AI V3</title>
 <style>
 body{font-family:Arial;background:#101827;color:white;padding:18px}
 .container{max-width:700px;margin:auto}
 .card{background:#1e293b;padding:20px;border-radius:12px;margin:15px 0}
-button{background:#dc2626;color:white;border:0;padding:12px 18px;border-radius:8px}
+button{background:#dc2626;color:white;border:0;padding:12px 18px;border-radius:8px;cursor:pointer;margin:5px}
 a{color:#38bdf8}
-.status{color:#facc15;font-weight:bold}
+.status{font-weight:bold}
+.good{color:#4ade80}
+.bad{color:#facc15}
 </style>
 </head>
 <body>
 <div class="container">
-<h1>HERY AUTO INCOME AI</h1>
-<h2>Koneksi Akun YouTube</h2>
+<h1>HERY AUTO INCOME AI V3</h1>
+<h2>Koneksi YouTube</h2>
 <p><a href="/">Kembali ke Dashboard</a></p>
 
 <div class="card">
-<h3>Hubungkan Channel YouTube</h3>
-<p>Nama aplikasi: HERY AUTO INCOME AI V3</p>
-<p>Channel: Hery Musical</p>
-<p class="status">Status: BELUM TERHUBUNG</p>
-<p>
-Untuk menghubungkan akun, aplikasi membutuhkan
-Google OAuth dan YouTube Data API.
-</p>
-<p>
-Koneksi belum aktif. Kita perlu menyiapkan
-izin resmi Google terlebih dahulu.
-</p>
+<h3>Status Channel</h3>
+<p id="status" class="status">Memeriksa koneksi...</p>
+<p>Akun Google: <span id="email">-</span></p>
+<p>Nama Channel: <span id="channel">-</span></p>
+<p>ID Channel: <span id="channelId">-</span></p>
+<p>Jumlah Video: <span id="videos">-</span></p>
+<p>Total Penayangan: <span id="views">-</span></p>
+<p id="updated"></p>
+
+<button onclick="connect()">Hubungkan Google</button>
+<button onclick="loadStatus()">Periksa Ulang</button>
+<button onclick="disconnect()">Putuskan Koneksi</button>
+<p id="message"></p>
 </div>
 
-<div class="card">
-<h3>Fitur setelah koneksi aktif</h3>
-<ul>
-<li>Membaca informasi channel.</li>
-<li>Membaca daftar video publik.</li>
-<li>Membaca statistik yang tersedia melalui API.</li>
-<li>Membantu menyiapkan upload video.</li>
-<li>Upload hanya dilakukan dengan izin pengguna.</li>
-</ul>
-</div>
+<script>
+async function loadStatus(){
+  const status = document.getElementById("status");
+  status.textContent = "Memeriksa koneksi...";
 
-<div class="card">
-<h3>Keamanan Akun</h3>
-<p>
-Jangan masukkan password Google ke halaman ini.
-Koneksi nantinya menggunakan halaman izin resmi Google.
-Client Secret dan token harus disimpan aman di server,
-bukan di halaman HTML.
-</p>
-</div>
+  try {
+    const response = await fetch("/api/youtube/status", {
+      credentials: "same-origin",
+      cache: "no-store"
+    });
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      status.textContent = data.error || "Belum login";
+      status.className = "status bad";
+      return;
+    }
+
+    if (!data.connected) {
+      status.textContent = "BELUM TERHUBUNG";
+      status.className = "status bad";
+      return;
+    }
+
+    status.textContent = "TERHUBUNG";
+    status.className = "status good";
+
+    document.getElementById("email").textContent = data.email || "-";
+    document.getElementById("channel").textContent =
+      data.channel?.title || "Channel belum ditemukan";
+    document.getElementById("channelId").textContent =
+      data.channel?.id || "-";
+    document.getElementById("videos").textContent =
+      data.channel?.videos || "0";
+    document.getElementById("views").textContent =
+      data.channel?.views || "0";
+    document.getElementById("updated").textContent =
+      "Terhubung sejak: " + (data.connectedAt || "-");
+
+  } catch (error) {
+    status.textContent = "Gagal menghubungi server";
+    status.className = "status bad";
+  }
+}
+
+function connect(){
+  location.href = "/oauth/login";
+}
+
+async function disconnect(){
+  if (!confirm("Putuskan koneksi YouTube?")) return;
+
+  const response = await fetch("/api/youtube/disconnect", {
+    method: "POST",
+    credentials: "same-origin"
+  });
+
+  if (response.ok) {
+    document.getElementById("message").textContent =
+      "Koneksi telah diputuskan.";
+    loadStatus();
+  } else {
+    document.getElementById("message").textContent =
+      "Gagal memutuskan koneksi.";
+  }
+}
+
+loadStatus();
+</script>
 </div>
 </body>
 </html>
