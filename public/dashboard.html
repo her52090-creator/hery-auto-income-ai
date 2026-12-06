@@ -202,5 +202,71 @@ function generateIdeas() {
     "<h3>10 Ide Konten Hery Musical</h3>" + ideas;
 }
 </script>
+  <section style="margin-top:30px;padding:20px;background:#172033;color:white;border-radius:12px;">
+  <h2>🎯 YOUTUBE SEO GENERATOR</h2>
+
+  <input id="seo-topic" type="text"
+    placeholder="Masukkan tema video..."
+    style="width:100%;padding:12px;box-sizing:border-box;">
+
+  <button onclick="generateSEO()"
+    style="margin-top:12px;padding:12px;background:#2563eb;color:white;border:0;border-radius:8px;">
+    BUAT SEO YOUTUBE
+  </button>
+
+  <div id="seo-result" style="margin-top:20px;"></div>
+</section>
+
+<script>
+function generateSEO() {
+  const topic = document.getElementById("seo-topic").value.trim();
+  const result = document.getElementById("seo-result");
+
+  if (!topic) {
+    result.textContent = "Masukkan tema video terlebih dahulu.";
+    return;
+  }
+
+  const title = `${topic} 2026 | Remix Terbaru Hery Musical`;
+
+  const description =
+    `Nikmati ${topic} terbaru dari Hery Musical. Jangan lupa dukung channel ini dengan menonton, menyukai, dan berlangganan.`;
+
+  const hashtags =
+    "#HeryMusical #DJRemix #MusikTerbaru #DJ2026 #RemixViral";
+
+  const tags =
+    `Hery Musical, ${topic}, DJ remix, musik terbaru, DJ 2026, remix viral`;
+
+  result.innerHTML = `
+    <h3>Judul</h3>
+    <p id="seo-title"></p>
+    <button onclick="copySEO('seo-title')">SALIN JUDUL</button>
+
+    <h3>Deskripsi</h3>
+    <p id="seo-description"></p>
+    <button onclick="copySEO('seo-description')">SALIN DESKRIPSI</button>
+
+    <h3>Hashtag</h3>
+    <p id="seo-hashtags"></p>
+    <button onclick="copySEO('seo-hashtags')">SALIN HASHTAG</button>
+
+    <h3>Tag</h3>
+    <p id="seo-tags"></p>
+    <button onclick="copySEO('seo-tags')">SALIN TAG</button>
+  `;
+
+  document.getElementById("seo-title").textContent = title;
+  document.getElementById("seo-description").textContent = description;
+  document.getElementById("seo-hashtags").textContent = hashtags;
+  document.getElementById("seo-tags").textContent = tags;
+}
+
+function copySEO(id) {
+  const text = document.getElementById(id).textContent;
+  navigator.clipboard.writeText(text);
+  alert("Berhasil disalin!");
+}
+</script>
 </body>
 </html>
