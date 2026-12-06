@@ -592,6 +592,7 @@ async function saveVideoProjects() {
     return true;
   } catch (error) {
     alert("Proyek gagal disimpan: " + error.message);
+console.error("Detail penyimpanan:", error);
     return false;
   }
 }
