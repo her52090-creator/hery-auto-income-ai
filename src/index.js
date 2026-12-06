@@ -355,7 +355,12 @@ if (!channelResponse.ok) {
       `);
     }
 
-    if (path === "/api/youtube/dashboard" && method === "GET") {
+          } catch (error) {
+        return Response.json({
+          error: "Dashboard mengalami kesalahan",
+          details: error.message
+        }, { status: 500 });
+      }if (path === "/api/youtube/dashboard" && method === "GET") {
       try {
       const sid = await getSession(request, env);
       if (!sid) {
