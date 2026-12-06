@@ -404,5 +404,68 @@ Make it attractive and suitable for a YouTube music channel.`;
   `;
 }
 </script>
+  <section id="video-prompt-generator" style="background:#171717;color:white;padding:20px;border-radius:12px;margin:20px 0">
+  <h2>🎬 HERY AI VIDEO PROMPT GENERATOR</h2>
+  <p>Buat prompt video untuk konten YouTube dan Shorts.</p>
+
+  <input id="videoIdea" type="text"
+    placeholder="Masukkan ide atau judul video"
+    style="width:100%;padding:12px;margin:8px 0;box-sizing:border-box">
+
+  <select id="videoFormat" style="width:100%;padding:12px;margin:8px 0">
+    <option value="16:9">Landscape 16:9 - YouTube</option>
+    <option value="9:16">Portrait 9:16 - Shorts</option>
+  </select>
+
+  <select id="videoDuration" style="width:100%;padding:12px;margin:8px 0">
+    <option value="10 seconds">10 detik</option>
+    <option value="20 seconds">20 detik</option>
+    <option value="30 seconds">30 detik</option>
+    <option value="60 seconds">60 detik</option>
+  </select>
+
+  <button onclick="generateVideoPrompt()"
+    style="padding:12px;background:#eab308;color:black;border:0;border-radius:8px">
+    BUAT VIDEO PROMPT
+  </button>
+
+  <div id="videoPromptResult" style="margin-top:15px"></div>
+</section>
+
+<script>
+function generateVideoPrompt() {
+  const idea = document.getElementById("videoIdea").value.trim();
+  const format = document.getElementById("videoFormat").value;
+  const duration = document.getElementById("videoDuration").value;
+  const result = document.getElementById("videoPromptResult");
+
+  if (!idea) {
+    result.textContent = "Masukkan ide video terlebih dahulu.";
+    return;
+  }
+
+  const prompt = `Create a professional cinematic video about: ${idea}.
+Duration: ${duration}.
+Aspect ratio: ${format}.
+Include a clear beginning, engaging middle, and satisfying ending.
+Use smooth camera movements, realistic lighting, detailed environments,
+natural motion, professional composition and high visual quality.
+Keep the main subject consistent throughout the video.
+Do not include subtitles or watermarks unless requested.`;
+
+  result.innerHTML = `
+    <h3>HASIL VIDEO PROMPT</h3>
+    <p><b>Ide:</b> ${idea.replace(/</g,"&lt;").replace(/>/g,"&gt;")}</p>
+    <p><b>Format:</b> ${format} | <b>Durasi:</b> ${duration}</p>
+    <textarea id="videoPromptOutput"
+      style="width:100%;height:190px;box-sizing:border-box"></textarea>
+    <button onclick="navigator.clipboard.writeText(document.getElementById('videoPromptOutput').value)">
+      SALIN VIDEO PROMPT
+    </button>
+  `;
+
+  document.getElementById("videoPromptOutput").value = prompt;
+}
+</script>
 </body>
 </html>
