@@ -353,7 +353,65 @@ if (!channelResponse.ok) {
         <p>Token disimpan dalam bentuk terenkripsi.</p>
         <p><a href="/youtube.html">Kembali ke halaman YouTube</a></p>
       `);
+    }// HERY AI VIDEO LIBRARY STORAGE
+if (
+  path === "/api/video-library" &&
+  (method === "GET" || method === "POST")
+) {
+  try {
+    const sid = await getSession(request, env);
+
+    if (!sid) {
+      return Response.json(
+        { error: "Login diperlukan" },
+        { status: 401 }
+      );
     }
+
+    if (method === "GET") {
+      const stored = await env.HERY_KV.get("video_library");
+      const videos = stored ? JSON.parse(stored) : [];
+
+      return Response.json({
+        success: true,
+        videos
+      });
+    }
+
+    const body = await request.json();
+
+    if (!Array.isArray(body.videos) || body.videos.length > 200) {
+      return Response.json(
+        { error: "Data video tidak valid" },
+        { status: 400 }
+      );
+    }
+
+    const videos = body.videos.map(video => ({
+      title: String(video.title || "").slice(0, 200),
+      category: String(video.category || "").slice(0, 100),
+      status: String(video.status || "Ide").slice(0, 50),
+      createdAt: String(video.createdAt || "").slice(0, 50)
+    }));
+
+    await env.HERY_KV.put(
+      "video_library",
+      JSON.stringify(videos)
+    );
+
+    return Response.json({
+      success: true,
+      message: "Video berhasil disimpan",
+      count: videos.length
+    });
+
+  } catch (error) {
+    return Response.json({
+      error: "Penyimpanan video library gagal",
+      details: error.message
+    }, { status: 500 });
+  }
+}
 // HERY AI VIDEO PROJECT STORAGE
 if (
   path === "/api/video-projects" &&
