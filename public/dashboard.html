@@ -113,5 +113,60 @@ async function loadDashboard(){
 
 loadDashboard();
 </script>
+  <section id="ai-analysis" style="margin-top:30px;padding:20px;background:#172033;color:white;border-radius:12px;">
+  <h2>🤖 ANALISIS VIDEO HERY AI</h2>
+  <p>Analisis performa video YouTube Hery Musical.</p>
+
+  <button onclick="analyzeVideos()" style="padding:12px;background:#2563eb;color:white;border:0;border-radius:8px;">
+    ANALISIS VIDEO
+  </button>
+
+  <div id="analysis-result" style="margin-top:20px;">
+    Klik tombol untuk melihat analisis video.
+  </div>
+</section>
+
+<script>
+async function analyzeVideos() {
+  const result = document.getElementById("analysis-result");
+  result.innerHTML = "Sedang menganalisis video...";
+
+  try {
+    const response = await fetch("/api/youtube/dashboard");
+    const data = await response.json();
+
+    if (!response.ok || !data.success) {
+      throw new Error(data.error || "Gagal mengambil data video");
+    }
+
+    const videos = data.videos || [];
+
+    if (!videos.length) {
+      result.textContent = "Belum ada data video.";
+      return;
+    }
+
+    const sorted = [...videos].sort(
+      (a, b) => Number(b.views) - Number(a.views)
+    );
+
+    const popular = sorted[0];
+
+    result.innerHTML = `
+      <h3>Video paling populer</h3>
+      <p><b>${popular.title}</b></p>
+      <p>Views: ${Number(popular.views).toLocaleString("id-ID")}</p>
+      <h3>Urutan video berdasarkan views</h3>
+      ${sorted.map((video, index) => `
+        <p>${index + 1}. ${video.title}
+        — ${Number(video.views).toLocaleString("id-ID")} views</p>
+      `).join("")}
+      <p><b>Rekomendasi:</b> Pelajari tema dan gaya judul video terpopuler untuk inspirasi konten berikutnya.</p>
+    `;
+  } catch (error) {
+    result.textContent = "Analisis gagal: " + error.message;
+  }
+}
+</script>
 </body>
 </html>
