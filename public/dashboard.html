@@ -168,5 +168,39 @@ async function analyzeVideos() {
   }
 }
 </script>
+  <section style="margin-top:30px;padding:20px;background:#172033;color:white;border-radius:12px;">
+  <h2>🚀 AI GENERATOR IDE KONTEN</h2>
+  <p>Buat ide konten baru untuk Hery Musical.</p>
+
+  <button onclick="generateIdeas()" style="padding:12px;background:#16a34a;color:white;border:0;border-radius:8px;">
+    GENERATE 10 IDE
+  </button>
+
+  <div id="ideas-result" style="margin-top:20px;"></div>
+</section>
+
+<script>
+function generateIdeas() {
+  const topics = [
+    "DJ Remix Full Bass 2026",
+    "Dangdut Koplo Full Gendang",
+    "Mandarin DJ Remix",
+    "Lagu Cinta Sedih Versi DJ",
+    "DJ Jedag Jedug Viral",
+    "Pop Sunda Modern",
+    "DJ Funkot Rap",
+    "Lagu Motivasi Kehidupan",
+    "DJ Slow Bass Naik",
+    "Dangdut Koplo Remix Terbaru"
+  ];
+
+  const ideas = topics.map((topic, index) =>
+    `<p>${index + 1}. ${topic}</p>`
+  ).join("");
+
+  document.getElementById("ideas-result").innerHTML =
+    "<h3>10 Ide Konten Hery Musical</h3>" + ideas;
+}
+</script>
 </body>
 </html>
