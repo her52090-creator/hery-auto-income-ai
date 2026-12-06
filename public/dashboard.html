@@ -728,5 +728,141 @@ function prepareYouTubeUpload() {
   result.append(heading, output, copy, note);
 }
 </script>
+  <section style="background:#171717;color:white;padding:20px;border-radius:12px;margin:20px 0">
+  <h2>📚 HERY AI VIDEO LIBRARY</h2>
+  <p>Simpan dan kelola daftar video yang sudah disiapkan.</p>
+
+  <input id="libraryTitle" placeholder="Judul video"
+    style="width:100%;padding:12px;margin:6px 0;box-sizing:border-box">
+
+  <select id="libraryCategory"
+    style="width:100%;padding:12px;margin:6px 0">
+    <option>DJ Remix</option>
+    <option>Dangdut Koplo</option>
+    <option>Mandarin Music</option>
+    <option>Pop Sunda</option>
+    <option>AI Shorts</option>
+    <option>Lainnya</option>
+  </select>
+
+  <select id="libraryStatus"
+    style="width:100%;padding:12px;margin:6px 0">
+    <option>Ide</option>
+    <option>Dalam Produksi</option>
+    <option>Siap Upload</option>
+    <option>Sudah Dipublikasikan</option>
+  </select>
+
+  <button onclick="addLibraryVideo()"
+    style="padding:12px;background:#eab308;color:black;border:0;border-radius:8px">
+    SIMPAN VIDEO
+  </button>
+
+  <div id="libraryResult" style="margin-top:15px"></div>
+</section>
+
+<script>
+let heryVideoLibrary = [];
+
+async function loadHeryVideoLibrary() {
+  try {
+    const response = await fetch("/api/video-library");
+    const data = await response.json();
+
+    if (!response.ok) throw new Error(data.error || "Gagal memuat");
+
+    heryVideoLibrary = data.videos || [];
+    renderHeryVideoLibrary();
+  } catch (error) {
+    document.getElementById("libraryResult").textContent =
+      "Gagal memuat library: " + error.message;
+  }
+}
+
+async function saveHeryVideoLibrary() {
+  const response = await fetch("/api/video-library", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ videos: heryVideoLibrary })
+  });
+
+  const data = await response.json();
+
+  if (!response.ok) {
+    throw new Error(data.error || "Gagal menyimpan");
+  }
+}
+
+async function addLibraryVideo() {
+  const title = document.getElementById("libraryTitle").value.trim();
+  const category = document.getElementById("libraryCategory").value;
+  const status = document.getElementById("libraryStatus").value;
+
+  if (!title) {
+    alert("Masukkan judul video.");
+    return;
+  }
+
+  heryVideoLibrary.push({
+    title,
+    category,
+    status,
+    createdAt: new Date().toLocaleDateString("id-ID")
+  });
+
+  try {
+    await saveHeryVideoLibrary();
+    renderHeryVideoLibrary();
+    document.getElementById("libraryTitle").value = "";
+    alert("Video berhasil disimpan!");
+  } catch (error) {
+    heryVideoLibrary.pop();
+    alert("Gagal menyimpan: " + error.message);
+  }
+}
+
+function renderHeryVideoLibrary() {
+  const result = document.getElementById("libraryResult");
+  result.replaceChildren();
+
+  heryVideoLibrary.forEach((video, index) => {
+    const card = document.createElement("div");
+    card.style.cssText =
+      "background:#292929;padding:12px;margin:10px 0;border-radius:8px";
+
+    const title = document.createElement("h3");
+    title.textContent = video.title;
+
+    const info = document.createElement("p");
+    info.textContent =
+      video.category + " | " + video.status + " | " + video.createdAt;
+
+    const remove = document.createElement("button");
+    remove.textContent = "HAPUS VIDEO";
+    remove.onclick = async () => {
+      const old = [...heryVideoLibrary];
+      heryVideoLibrary.splice(index, 1);
+
+      try {
+        await saveHeryVideoLibrary();
+        renderHeryVideoLibrary();
+      } catch (error) {
+        heryVideoLibrary = old;
+        renderHeryVideoLibrary();
+        alert("Gagal menghapus: " + error.message);
+      }
+    };
+
+    card.append(title, info, remove);
+    result.appendChild(card);
+  });
+
+  if (!heryVideoLibrary.length) {
+    result.textContent = "Belum ada video tersimpan.";
+  }
+}
+
+loadHeryVideoLibrary();
+</script>
 </body>
 </html>
