@@ -228,6 +228,8 @@ if (!enteredPassword || enteredPassword !== savedPassword) {
       google.searchParams.set("client_id", env.GOOGLE_CLIENT_ID);
       google.searchParams.set("redirect_uri", REDIRECT_URI);
       google.searchParams.set("response_type", "code");
+      google.searchParams.set("access_type", "offline");
+google.searchParams.set("prompt", "consent");
       google.searchParams.set("scope",
         "openid email profile https://www.googleapis.com/auth/youtube.readonly"
       );
