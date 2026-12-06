@@ -149,7 +149,9 @@ export default {
           const d = await r.json();
           if(d.success) location.href="/oauth/login";
           else document.getElementById("message").textContent =
-            "Login gagal. Periksa password.";
+  "Input: " + (d.debug?.inputLength ?? "?") +
+  " karakter | Secret: " + (d.debug?.secretLength ?? "?") +
+  " karakter";
         };
         </script>
       `);
@@ -177,9 +179,14 @@ const savedPassword =
   String(env.APP_ACCESS_PASSWORD || "").trim();
 
 if (!enteredPassword || enteredPassword !== savedPassword) {
-  return Response.json({ success: false }, { status: 401 });
+  return Response.json({
+    success: false,
+    debug: {
+      inputLength: enteredPassword.length,
+      secretLength: savedPassword.length
+    }
+  }, { status: 401 });
 }
-
       const sid = randomHex(32);
       const signature = await sign(sid, env.TOKEN_ENCRYPTION_KEY);
 
