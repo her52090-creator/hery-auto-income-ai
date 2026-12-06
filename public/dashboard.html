@@ -608,7 +608,9 @@ async function addVideoProject() {
   }
 
   videoProjects.push({ title, type, status, notes });
-  renderVideoProjects();
+renderVideoProjects();
+
+await saveVideoProjects();
 
   document.getElementById("projectTitle").value = "";
   document.getElementById("projectNotes").value = "";
