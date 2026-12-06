@@ -316,8 +316,15 @@ google.searchParams.set("prompt", "consent");
         "https://www.googleapis.com/youtube/v3/channels?part=snippet,statistics&mine=true",
         { headers: { Authorization: "Bearer " + tokens.access_token } }
       );
-      const channelData = channelResponse.ok
-        ? await channelResponse.json() : {};
+      const channelData = await channelResponse.json();
+
+if (!channelResponse.ok) {
+  return Response.json({
+    error: "Gagal mengambil channel YouTube",
+    status: channelResponse.status,
+    details: channelData
+  }, { status: 502 });
+}
 
       const channel = channelData.items?.[0];
 
