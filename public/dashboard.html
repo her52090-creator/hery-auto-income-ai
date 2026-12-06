@@ -864,5 +864,78 @@ function renderHeryVideoLibrary() {
 
 loadHeryVideoLibrary();
 </script>
+  <section style="background:#171717;color:white;padding:20px;border-radius:12px;margin:20px 0">
+  <h2>📊 HERY AI PERFORMANCE MONITOR</h2>
+  <p>Pantau performa channel Hery Musical berdasarkan data YouTube.</p>
+
+  <button onclick="loadHeryPerformance()"
+    style="padding:12px;background:#eab308;color:black;border:0;border-radius:8px">
+    PERBARUI STATISTIK
+  </button>
+
+  <div id="performanceResult" style="margin-top:15px">
+    Klik tombol untuk mengambil data.
+  </div>
+</section>
+
+<script>
+async function loadHeryPerformance() {
+  const result = document.getElementById("performanceResult");
+  result.textContent = "Sedang mengambil data YouTube...";
+
+  try {
+    const response = await fetch("/api/youtube/dashboard");
+    const data = await response.json();
+
+    if (!response.ok) {
+      throw new Error(data.error || "Gagal mengambil data");
+    }
+
+    const videos = data.videos || [];
+    const sorted = [...videos].sort(
+      (a, b) => Number(b.views || 0) - Number(a.views || 0)
+    );
+
+    const totalViews = videos.reduce(
+      (sum, video) => sum + Number(video.views || 0), 0
+    );
+
+    result.replaceChildren();
+
+    const summary = document.createElement("p");
+    summary.textContent =
+      "Jumlah video dianalisis: " + videos.length +
+      " | Total penayangan video dalam daftar: " +
+      totalViews.toLocaleString("id-ID");
+
+    result.appendChild(summary);
+
+    const heading = document.createElement("h3");
+    heading.textContent = "10 VIDEO DENGAN PENAYANGAN TERTINGGI";
+    result.appendChild(heading);
+
+    sorted.slice(0, 10).forEach((video, index) => {
+      const item = document.createElement("p");
+      item.textContent =
+        (index + 1) + ". " + video.title +
+        " — " + Number(video.views || 0).toLocaleString("id-ID") +
+        " penayangan";
+      result.appendChild(item);
+    });
+
+    if (!videos.length) {
+      result.append("Belum ada data video.");
+    }
+
+    const note = document.createElement("small");
+    note.textContent =
+      "Catatan: analisis ini berdasarkan daftar video yang dikirim API, bukan seluruh statistik real-time channel.";
+    result.appendChild(note);
+
+  } catch (error) {
+    result.textContent = "Gagal mengambil statistik: " + error.message;
+  }
+}
+</script>
 </body>
 </html>
