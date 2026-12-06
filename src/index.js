@@ -517,9 +517,15 @@ if (!channelResponse.ok) {
           views: channel.statistics?.viewCount || "0",
           videos: channel.statistics?.videoCount || "0"
         },
-        videos
+                videos
       });
+    } catch (error) {
+      return Response.json({
+        error: "Dashboard mengalami kesalahan",
+        details: error.message
+      }, { status: 500 });
     }
+  }
 
     if (path === "/api/youtube/status" && method === "GET") {
       const sid = await getSession(request, env);
