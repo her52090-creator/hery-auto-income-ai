@@ -350,5 +350,59 @@ function copySong(id) {
   alert("Berhasil disalin!");
 }
 </script>
+  <section id="thumbnail-generator" style="background:#171717;color:white;padding:20px;border-radius:12px;margin:20px 0">
+  <h2>🎨 HERY AI THUMBNAIL GENERATOR</h2>
+  <p>Buat konsep thumbnail YouTube untuk video kamu.</p>
+
+  <input id="thumbTitle" type="text"
+    placeholder="Masukkan judul video"
+    style="width:100%;padding:12px;margin:8px 0;box-sizing:border-box">
+
+  <select id="thumbStyle"
+    style="width:100%;padding:12px;margin:8px 0">
+    <option>DJ Remix Full Bass</option>
+    <option>Dangdut Koplo Full Gendang</option>
+    <option>Mandarin DJ Remix</option>
+    <option>Pop Sunda</option>
+    <option>Musik Rock</option>
+  </select>
+
+  <button onclick="generateThumbnail()"
+    style="padding:12px;background:#eab308;color:black;border:0;border-radius:8px">
+    BUAT KONSEP THUMBNAIL
+  </button>
+
+  <div id="thumbnailResult" style="margin-top:15px"></div>
+</section>
+
+<script>
+function generateThumbnail() {
+  const title = document.getElementById("thumbTitle").value.trim();
+  const style = document.getElementById("thumbStyle").value;
+  const result = document.getElementById("thumbnailResult");
+
+  if (!title) {
+    result.innerHTML = "Masukkan judul video terlebih dahulu.";
+    return;
+  }
+
+  const prompt = `Create a professional, eye-catching YouTube thumbnail, 16:9 ratio.
+Music theme: ${style}.
+Video title: ${title}.
+Use cinematic lighting, vibrant colors, dramatic composition,
+high contrast, clear readable title text, professional music artwork.
+Make it attractive and suitable for a YouTube music channel.`;
+
+  result.innerHTML = `
+    <h3>HASIL KONSEP THUMBNAIL</h3>
+    <p><b>Judul:</b> ${title.replace(/</g,"&lt;").replace(/>/g,"&gt;")}</p>
+    <p><b>Gaya:</b> ${style}</p>
+    <textarea id="thumbnailPrompt" style="width:100%;height:150px;box-sizing:border-box">${prompt}</textarea>
+    <button onclick="navigator.clipboard.writeText(document.getElementById('thumbnailPrompt').value)">
+      SALIN PROMPT
+    </button>
+  `;
+}
+</script>
 </body>
 </html>
