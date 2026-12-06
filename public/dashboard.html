@@ -268,5 +268,87 @@ function copySEO(id) {
   alert("Berhasil disalin!");
 }
 </script>
+  <section style="margin-top:30px;padding:20px;background:#172033;color:white;border-radius:12px;">
+  <h2>🎵 HERY AI SONG CREATOR</h2>
+
+  <input id="song-title" placeholder="Judul lagu"
+    style="width:100%;padding:12px;box-sizing:border-box;margin-bottom:10px;">
+
+  <input id="song-genre" placeholder="Genre musik, contoh: Dangdut Koplo DJ"
+    style="width:100%;padding:12px;box-sizing:border-box;margin-bottom:10px;">
+
+  <select id="song-voice"
+    style="width:100%;padding:12px;margin-bottom:10px;">
+    <option value="Vokal wanita">Vokal wanita</option>
+    <option value="Vokal pria">Vokal pria</option>
+    <option value="Duet pria dan wanita">Duet pria dan wanita</option>
+  </select>
+
+  <button onclick="createSong()"
+    style="padding:12px;background:#16a34a;color:white;border:0;border-radius:8px;">
+    BUAT LIRIK DAN STYLE
+  </button>
+
+  <div id="song-result" style="margin-top:20px;"></div>
+</section>
+
+<script>
+function createSong() {
+  const title = document.getElementById("song-title").value.trim();
+  const genre = document.getElementById("song-genre").value.trim();
+  const voice = document.getElementById("song-voice").value;
+  const result = document.getElementById("song-result");
+
+  if (!title || !genre) {
+    result.textContent = "Isi judul dan genre lagu terlebih dahulu.";
+    return;
+  }
+
+  const lyrics = `[Intro]
+Musik ${genre} mulai terdengar
+
+[Verse 1]
+Malam ini ku bernyanyi
+Mengenang semua cerita
+Ada harapan di dalam hati
+Menanti hari yang bahagia
+
+[Chorus]
+${title}
+Kisah ini menjadi kenangan
+Kita bernyanyi bersama
+Mengikuti irama bahagia
+
+[Verse 2]
+Jangan pernah menyerah
+Terus melangkah ke depan
+Walau banyak rintangan
+Harapan tetap bertahan
+
+[Outro]
+Musik perlahan menghilang`;
+
+  const style = `${genre}, ${voice}, catchy melody, energetic rhythm, professional studio production, clear vocals, dynamic arrangement`;
+
+  result.innerHTML = `
+    <h3>LIRIK LAGU</h3>
+    <pre id="song-lyrics" style="white-space:pre-wrap;"></pre>
+    <button onclick="copySong('song-lyrics')">SALIN LIRIK</button>
+    <h3>STYLE SUNO AI</h3>
+    <pre id="song-style" style="white-space:pre-wrap;"></pre>
+    <button onclick="copySong('song-style')">SALIN STYLE</button>
+  `;
+
+  document.getElementById("song-lyrics").textContent = lyrics;
+  document.getElementById("song-style").textContent = style;
+}
+
+function copySong(id) {
+  navigator.clipboard.writeText(
+    document.getElementById(id).textContent
+  );
+  alert("Berhasil disalin!");
+}
+</script>
 </body>
 </html>
