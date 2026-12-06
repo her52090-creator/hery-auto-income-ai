@@ -355,6 +355,171 @@ if (!channelResponse.ok) {
       `);
     }
 
+    if (path === "/api/youtube/dashboard" && method === "GET") {
+      const sid = await getSession(request, env);
+      if (!sid) {
+        return Response.json({ error: "Login diperlukan" },
+          { status: 401 });
+      }
+
+      const stored = await env.HERY_KV.get("youtube_connection");
+      if (!stored) {
+        return Response.json({ error: "YouTube belum terhubung" },
+          { status: 404 });
+      }
+
+      let record;
+      try {
+        record = await decryptData(
+          stored, env.TOKEN_ENCRYPTION_KEY
+        );
+      } catch {
+        return Response.json({ error: "Data koneksi tidak dapat dibaca" },
+          { status: 500 });
+      }
+
+      let accessToken = record.tokens.access_token;
+
+      const apiRequest = async (url) => fetch(url, {
+        headers: { Authorization: "Bearer " + accessToken }
+      });
+
+      let channelResponse = await apiRequest(
+        "https://www.googleapis.com/youtube/v3/channels?part=snippet,statistics,contentDetails&mine=true"
+      );
+
+      // Perbarui access token jika sudah kedaluwarsa.
+      if (channelResponse.status === 401 &&
+          record.tokens.refresh_token) {
+        const refreshResponse = await fetch(
+          "https://oauth2.googleapis.com/token", {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/x-www-form-urlencoded"
+            },
+            body: new URLSearchParams({
+              client_id: env.GOOGLE_CLIENT_ID,
+              client_secret: env.GOOGLE_CLIENT_SECRET,
+              refresh_token: record.tokens.refresh_token,
+              grant_type: "refresh_token"
+            })
+          }
+        );
+
+        const refreshed = await refreshResponse.json();
+
+        if (!refreshResponse.ok || !refreshed.access_token) {
+          return Response.json({
+            error: "Gagal memperbarui akses Google",
+            details: refreshed.error || "Refresh gagal"
+          }, { status: 502 });
+        }
+
+        record.tokens = {
+          ...record.tokens,
+          ...refreshed,
+          refresh_token: record.tokens.refresh_token
+        };
+
+        accessToken = record.tokens.access_token;
+
+        const encrypted = await encryptData(
+          record, env.TOKEN_ENCRYPTION_KEY
+        );
+        await env.HERY_KV.put("youtube_connection", encrypted);
+
+        channelResponse = await apiRequest(
+          "https://www.googleapis.com/youtube/v3/channels?part=snippet,statistics,contentDetails&mine=true"
+        );
+      }
+
+      const channelData = await channelResponse.json();
+
+      if (!channelResponse.ok) {
+        return Response.json({
+          error: "Gagal mengambil statistik channel",
+          details: channelData.error?.message || "API error"
+        }, { status: 502 });
+      }
+
+      const channel = channelData.items?.[0];
+
+      if (!channel) {
+        return Response.json({
+          error: "Channel YouTube tidak ditemukan"
+        }, { status: 404 });
+      }
+
+      const playlistId =
+        channel.contentDetails?.relatedPlaylists?.uploads;
+
+      let videos = [];
+
+      if (playlistId) {
+        const playlistResponse = await apiRequest(
+          "https://www.googleapis.com/youtube/v3/playlistItems?" +
+          new URLSearchParams({
+            part: "snippet,contentDetails",
+            playlistId,
+            maxResults: "10"
+          })
+        );
+
+        const playlistData = await playlistResponse.json();
+
+        if (!playlistResponse.ok) {
+          return Response.json({
+            error: "Gagal mengambil daftar video",
+            details: playlistData.error?.message || "API error"
+          }, { status: 502 });
+        }
+
+        const ids = (playlistData.items || [])
+          .map(item => item.contentDetails?.videoId)
+          .filter(Boolean);
+
+        if (ids.length) {
+          const videoResponse = await apiRequest(
+            "https://www.googleapis.com/youtube/v3/videos?" +
+            new URLSearchParams({
+              part: "snippet,statistics",
+              id: ids.join(",")
+            })
+          );
+
+          const videoData = await videoResponse.json();
+
+          if (!videoResponse.ok) {
+            return Response.json({
+              error: "Gagal mengambil statistik video",
+              details: videoData.error?.message || "API error"
+            }, { status: 502 });
+          }
+
+          videos = (videoData.items || []).map(video => ({
+            id: video.id,
+            title: video.snippet?.title || "",
+            publishedAt: video.snippet?.publishedAt || "",
+            views: video.statistics?.viewCount || "0",
+            likes: video.statistics?.likeCount || "0",
+            comments: video.statistics?.commentCount || "0"
+          }));
+        }
+      }
+
+      return Response.json({
+        success: true,
+        channel: {
+          id: channel.id,
+          title: channel.snippet?.title || "",
+          subscribers: channel.statistics?.subscriberCount || "0",
+          views: channel.statistics?.viewCount || "0",
+          videos: channel.statistics?.videoCount || "0"
+        },
+        videos
+      });
+    }
+
     if (path === "/api/youtube/status" && method === "GET") {
       const sid = await getSession(request, env);
       if (!sid) return Response.json({ error: "Login diperlukan" },
