@@ -1,0 +1,117 @@
+
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Dashboard YouTube - HERY AI</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;padding:20px;background:#101827;color:white;font-family:Arial}
+.container{max-width:950px;margin:auto}
+.card{background:#1e293b;padding:18px;border-radius:12px;margin:14px 0}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px}
+.stat{background:#334155;padding:18px;border-radius:10px}
+.number{font-size:25px;font-weight:bold;color:#4ade80}
+button{background:#0284c7;color:white;border:0;padding:12px 18px;border-radius:8px;cursor:pointer}
+a{color:#38bdf8}
+.video{border-bottom:1px solid #475569;padding:14px 0}
+.muted{color:#cbd5e1;font-size:13px}
+</style>
+</head>
+<body>
+<div class="container">
+<h1>HERY AUTO INCOME AI V3</h1>
+<h2>Dashboard Statistik YouTube</h2>
+<p><a href="/youtube.html">Kembali ke Koneksi YouTube</a></p>
+
+<div class="card">
+<h2 id="channel">Memuat channel...</h2>
+<div class="stats">
+<div class="stat">Subscriber<div class="number" id="subs">-</div></div>
+<div class="stat">Total Views<div class="number" id="views">-</div></div>
+<div class="stat">Jumlah Video<div class="number" id="count">-</div></div>
+</div>
+</div>
+
+<div class="card">
+<h2>10 Video Terbaru</h2>
+<div id="videos">Memuat video...</div>
+</div>
+
+<button onclick="loadDashboard()">Perbarui Statistik</button>
+<p id="message" class="muted"></p>
+</div>
+
+<script>
+const number = value =>
+  Number(value || 0).toLocaleString("id-ID");
+
+async function loadDashboard(){
+  document.getElementById("message").textContent =
+    "Sedang mengambil data YouTube...";
+
+  try {
+    const response = await fetch("/api/youtube/dashboard", {
+      credentials:"same-origin",
+      cache:"no-store"
+    });
+    const data = await response.json();
+
+    if(!response.ok){
+      throw new Error(data.error || "Gagal mengambil data");
+    }
+
+    document.getElementById("channel").textContent =
+      data.channel.title;
+    document.getElementById("subs").textContent =
+      number(data.channel.subscribers);
+    document.getElementById("views").textContent =
+      number(data.channel.views);
+    document.getElementById("count").textContent =
+      number(data.channel.videos);
+
+    const container = document.getElementById("videos");
+    container.replaceChildren();
+
+    if(!data.videos || data.videos.length === 0){
+      container.textContent = "Belum ada video.";
+    }
+
+    (data.videos || []).forEach(video => {
+      const item = document.createElement("div");
+      item.className = "video";
+
+      const title = document.createElement("strong");
+      title.textContent = video.title;
+
+      const detail = document.createElement("p");
+      detail.className = "muted";
+      detail.textContent =
+        "Views: " + number(video.views) +
+        " | Likes: " + number(video.likes) +
+        " | Komentar: " + number(video.comments);
+
+      const date = document.createElement("p");
+      date.className = "muted";
+      date.textContent = video.publishedAt
+        ? "Publikasi: " + new Date(video.publishedAt).toLocaleDateString("id-ID")
+        : "";
+
+      item.append(title, detail, date);
+      container.appendChild(item);
+    });
+
+    document.getElementById("message").textContent =
+      "Statistik berhasil diperbarui.";
+
+  } catch(error) {
+    document.getElementById("message").textContent =
+      "Kesalahan: " + error.message;
+  }
+}
+
+loadDashboard();
+</script>
+</body>
+</html>
