@@ -518,5 +518,95 @@ function generateContentPlan() {
   document.getElementById("contentPlanOutput").value = plan;
 }
 </script>
+  <section style="background:#171717;color:white;padding:20px;border-radius:12px;margin:20px 0">
+  <h2>🎬 HERY AI VIDEO PRODUCTION MANAGER</h2>
+  <p>Kelola proyek produksi video YouTube.</p>
+
+  <input id="projectTitle" placeholder="Judul proyek video"
+    style="width:100%;padding:12px;margin:6px 0;box-sizing:border-box">
+
+  <select id="projectType"
+    style="width:100%;padding:12px;margin:6px 0">
+    <option>Video YouTube 16:9</option>
+    <option>YouTube Shorts 9:16</option>
+    <option>DJ Remix</option>
+    <option>Dangdut Koplo</option>
+    <option>Video AI</option>
+  </select>
+
+  <select id="projectStatus"
+    style="width:100%;padding:12px;margin:6px 0">
+    <option>Ide</option>
+    <option>Proses</option>
+    <option>Selesai</option>
+  </select>
+
+  <textarea id="projectNotes" placeholder="Catatan produksi"
+    style="width:100%;padding:12px;margin:6px 0;box-sizing:border-box"></textarea>
+
+  <button onclick="addVideoProject()"
+    style="padding:12px;background:#eab308;color:black;border:0;border-radius:8px">
+    TAMBAH PROYEK
+  </button>
+
+  <div id="projectList" style="margin-top:15px"></div>
+</section>
+
+<script>
+let videoProjects = [];
+
+function addVideoProject() {
+  const title = document.getElementById("projectTitle").value.trim();
+  const type = document.getElementById("projectType").value;
+  const status = document.getElementById("projectStatus").value;
+  const notes = document.getElementById("projectNotes").value.trim();
+
+  if (!title) {
+    alert("Masukkan judul proyek terlebih dahulu.");
+    return;
+  }
+
+  videoProjects.push({ title, type, status, notes });
+  renderVideoProjects();
+
+  document.getElementById("projectTitle").value = "";
+  document.getElementById("projectNotes").value = "";
+}
+
+function renderVideoProjects() {
+  const list = document.getElementById("projectList");
+
+  list.replaceChildren();
+
+  if (videoProjects.length === 0) {
+    list.textContent = "Belum ada proyek video.";
+    return;
+  }
+
+  videoProjects.forEach((project, index) => {
+    const card = document.createElement("div");
+    card.style.cssText = "background:#292929;padding:12px;margin:10px 0;border-radius:8px";
+
+    const title = document.createElement("h3");
+    title.textContent = project.title;
+
+    const details = document.createElement("p");
+    details.textContent = project.type + " | Status: " + project.status;
+
+    const notes = document.createElement("p");
+    notes.textContent = project.notes || "Tidak ada catatan.";
+
+    const remove = document.createElement("button");
+    remove.textContent = "HAPUS PROYEK";
+    remove.onclick = () => {
+      videoProjects.splice(index, 1);
+      renderVideoProjects();
+    };
+
+    card.append(title, details, notes, remove);
+    list.appendChild(card);
+  });
+}
+</script>
 </body>
 </html>
