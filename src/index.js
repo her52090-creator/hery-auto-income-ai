@@ -157,9 +157,16 @@ export default {
 
     if (path === "/api/admin/login" && method === "POST") {
       if (!env.APP_ACCESS_PASSWORD ||
-          !env.TOKEN_ENCRYPTION_KEY || !env.HERY_KV) {
-        return Response.json({ error: "Konfigurasi belum lengkap" },
-          { status: 500 });
+    !env.TOKEN_ENCRYPTION_KEY || !env.HERY_KV) {
+  return Response.json({
+    error: "Konfigurasi belum lengkap",
+    checks: {
+      password: Boolean(env.APP_ACCESS_PASSWORD),
+      encryption: Boolean(env.TOKEN_ENCRYPTION_KEY),
+      kv: Boolean(env.HERY_KV)
+    }
+  }, { status: 500 });
+}
       }
 
       let body;
