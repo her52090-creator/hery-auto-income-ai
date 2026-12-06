@@ -356,6 +356,7 @@ if (!channelResponse.ok) {
     }
 
     if (path === "/api/youtube/dashboard" && method === "GET") {
+      try {
       const sid = await getSession(request, env);
       if (!sid) {
         return Response.json({ error: "Login diperlukan" },
