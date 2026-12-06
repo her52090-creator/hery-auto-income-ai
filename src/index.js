@@ -299,12 +299,12 @@ google.searchParams.set("prompt", "consent");
       const tokens = await tokenResponse.json();
 
       if (!tokenResponse.ok || !tokens.access_token) {
-        return page("OAuth Error", `
-          <h2>Login Google gagal</h2>
-          <p>Periksa konfigurasi OAuth dan izin API.</p>
-          <a href="/oauth/login">Coba lagi</a>
-        `);
-      }
+  return Response.json({
+    error: "Google OAuth gagal",
+    google_error: tokens.error || "unknown",
+    details: tokens.error_description || "Tidak ada keterangan"
+  }, { status: 502 });
+}
 
       const userResponse = await fetch(
         "https://www.googleapis.com/oauth2/v3/userinfo",
