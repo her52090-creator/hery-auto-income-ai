@@ -127,9 +127,13 @@ async function runHeryAutoPilot(env, runAt = new Date()) {
     throw new Error("Binding HERY_KV atau TOKEN_ENCRYPTION_KEY belum tersedia.");
   }
 
-  const local = new Date(runAt.toLocaleString("en-US", { timeZone: "Asia/Jakarta" }));
-  const hour = local.getHours();
-  if (hour < 7 || hour > 20) {
+  const jakartaParts = new Intl.DateTimeFormat("en-GB", {
+    timeZone: "Asia/Jakarta",
+    hour: "2-digit",
+    hourCycle: "h23"
+  }).formatToParts(runAt);
+  const hour = Number(jakartaParts.find(part => part.type === "hour")?.value);
+  if (!Number.isInteger(hour) || hour < 7 || hour > 20) {
     return { skipped: true, reason: "Di luar jadwal 07.00-20.00 WIB." };
   }
 
