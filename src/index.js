@@ -1159,31 +1159,99 @@ if (
           if (item.status !== "approved") {
             return Response.json({ error: "Setujui rekomendasi terlebih dahulu sebelum membuat draf." }, { status: 409 });
           }
-          const sourceTitle = item.topVideo?.title || "Konten baru untuk channel";
-          const channelName = item.channel || "Hery Musical";
-          const title = sourceTitle.length > 82 ? sourceTitle.slice(0, 79) + "..." : sourceTitle;
-          const safeTitle = title.replace(/[<>]/g, "");
+
+          const sourceTitle = String(item.topVideo?.title || "Konten baru untuk channel").slice(0, 300);
+          const channelName = String(item.channel || "Hery Musical").slice(0, 100);
+          const metrics = item.metrics || {};
+          const safeFallbackTitle = sourceTitle.replace(/[<>]/g, "").slice(0, 82);
+          let generated = null;
+          let generationMode = "template";
+
+          // Cloudflare Workers AI is optional until the AI binding is enabled.
+          if (env.AI && typeof env.AI.run === "function") {
+            try {
+              const aiResult = await env.AI.run("@cf/meta/llama-3.1-8b-instruct", {
+                messages: [
+                  {
+                    role: "system",
+                    content: "Kamu adalah editor strategi YouTube untuk channel musik. Buat paket konten orisinal dalam bahasa Indonesia. Jangan menyalin judul, lirik, melodi, merek, atau karya orang lain. Jangan membuat klaim performa atau fakta yang tidak diberikan. Balas hanya JSON valid tanpa markdown dengan properti: title (string maksimal 90 karakter), description (string), hashtags (array string 3-8 item dengan #), tags (array string 5-15 item), videoIdea (string), videoPrompt (string berbahasa Inggris yang orisinal), thumbnailPrompt (string berbahasa Inggris untuk thumbnail 16:9)."
+                  },
+                  {
+                    role: "user",
+                    content: JSON.stringify({
+                      channel: channelName,
+                      topVideoAsPerformanceReferenceOnly: sourceTitle,
+                      metrics: {
+                        subscribers: metrics.subscribers || 0,
+                        analyzedVideos: metrics.analyzedVideos || 0,
+                        averageViews: metrics.averageViews || 0
+                      },
+                      strategy: Array.isArray(item.strategy) ? item.strategy.slice(0, 8) : [],
+                      requirements: "Buat ide baru yang cocok untuk channel musik. Referensi hanya untuk memahami minat penonton secara umum, bukan untuk meniru konten sumber. Hindari lirik lagu yang sudah ada dan visual berhak cipta."
+                    })
+                  }
+                ],
+                max_tokens: 1200,
+                temperature: 0.65
+              });
+              let raw = String(aiResult?.response || "").trim();
+              raw = raw.replace(/^\u0060{3}(?:json)?\s*/i, "").replace(/\s*\u0060{3}$/i, "");
+              const first = raw.indexOf("{");
+              const last = raw.lastIndexOf("}");
+              if (first >= 0 && last > first) {
+                const parsed = JSON.parse(raw.slice(first, last + 1));
+                if (typeof parsed.title === "string" &&
+                    typeof parsed.description === "string" &&
+                    typeof parsed.videoIdea === "string" &&
+                    typeof parsed.videoPrompt === "string" &&
+                    typeof parsed.thumbnailPrompt === "string") {
+                  generated = {
+                    title: parsed.title.slice(0, 100).replace(/[<>]/g, ""),
+                    description: parsed.description.slice(0, 5000),
+                    hashtags: Array.isArray(parsed.hashtags) ? parsed.hashtags.slice(0, 8).map(x => String(x).slice(0, 80)) : [],
+                    tags: Array.isArray(parsed.tags) ? parsed.tags.slice(0, 15).map(x => String(x).slice(0, 100)) : [],
+                    videoIdea: parsed.videoIdea.slice(0, 2000),
+                    videoPrompt: parsed.videoPrompt.slice(0, 2000),
+                    thumbnailPrompt: parsed.thumbnailPrompt.slice(0, 2000)
+                  };
+                  if (!generated.hashtags.length) generated.hashtags = ["#HeryMusical", "#MusikViral", "#MusikIndonesia"];
+                  if (!generated.tags.length) generated.tags = ["Hery Musical", "musik", "musik Indonesia", "DJ remix", "video musik"];
+                  generationMode = "cloudflare-workers-ai";
+                }
+              }
+            } catch (aiError) {
+              await heryAutoPilotLog(env, "warning", "AI generatif tidak tersedia; sistem memakai template cadangan.", { error: String(aiError.message || aiError).slice(0, 300) });
+            }
+          }
+
+          const fallback = {
+            title: safeFallbackTitle,
+            description: safeFallbackTitle + "\n\nIkuti channel untuk konten musik dan hiburan terbaru.\n\n#HeryMusical #MusikViral #MusikIndonesia",
+            hashtags: ["#HeryMusical", "#MusikViral", "#MusikIndonesia", "#MusikTerbaru"],
+            tags: ["Hery Musical", "musik viral", "musik terbaru", "DJ remix", "musik Indonesia"],
+            videoIdea: "Buat konsep baru yang mengambil pelajaran dari performa video: " + sourceTitle + ". Gunakan aransemen, visual, dan narasi orisinal; jangan menyalin karya lain.",
+            videoPrompt: "Create an original, engaging music video concept for the channel " + channelName + ". Theme inspired by the broad audience appeal of: " + sourceTitle + ". Use original visuals, clear subject, dynamic but tasteful camera movement, polished lighting, and a coherent beginning, middle, and ending. Do not reproduce existing copyrighted footage, characters, or music.",
+            thumbnailPrompt: "Create a high-contrast 16:9 YouTube thumbnail for an original music video. Main theme: " + safeFallbackTitle + ". One clear focal subject, expressive composition, vivid lighting, readable visual hierarchy, no logos or misleading claims. Leave clean space for a short title."
+          };
+          const content = generated || fallback;
           const draft = {
             id: "draft-" + Date.now() + "-" + randomHex(4),
             createdAt: new Date().toISOString(),
             sourceAnalysisId: id,
             status: "draft",
             channel: channelName,
-            title: safeTitle,
-            description: safeTitle + "\n\nIkuti channel untuk konten musik dan hiburan terbaru.\n\n#HeryMusical #MusikViral #MusikIndonesia",
-            hashtags: ["#HeryMusical", "#MusikViral", "#MusikIndonesia", "#MusikTerbaru"],
-            tags: ["Hery Musical", "musik viral", "musik terbaru", "DJ remix", "musik Indonesia"],
-            videoIdea: "Buat konsep baru yang mengambil pelajaran dari performa video: " + sourceTitle + ". Gunakan aransemen, visual, dan narasi orisinal; jangan menyalin karya lain.",
-            videoPrompt: "Create an original, engaging music video concept for the channel " + channelName + ". Theme inspired by the broad audience appeal of: " + sourceTitle + ". Use original visuals, clear subject, dynamic but tasteful camera movement, polished lighting, and a coherent beginning, middle, and ending. Do not reproduce existing copyrighted footage, characters, or music.",
-            thumbnailPrompt: "Create a high-contrast 16:9 YouTube thumbnail for an original music video. Main theme: " + safeTitle + ". One clear focal subject, expressive composition, vivid lighting, readable visual hierarchy, no logos or misleading claims. Leave clean space for a short title.",
+            ...content,
+            generationMode,
             suggestedPublishTime: "18.00 WIB (saran awal; sesuaikan dengan analitik audiens)",
-            sourceMetrics: item.metrics || {},
-            disclaimer: "Draf otomatis berbasis aturan dan data analitik; periksa fakta, hak cipta, dan kualitas sebelum digunakan."
+            sourceMetrics: metrics,
+            disclaimer: generationMode === "cloudflare-workers-ai"
+              ? "Draf dibantu AI generatif. Tetap periksa fakta, hak cipta, dan kualitas sebelum digunakan."
+              : "Draf cadangan berbasis template; periksa fakta, hak cipta, dan kualitas sebelum digunakan."
           };
           const drafts = JSON.parse(await env.HERY_KV.get("hery_auto_pilot_content_drafts") || "[]");
           drafts.unshift(draft);
           await env.HERY_KV.put("hery_auto_pilot_content_drafts", JSON.stringify(drafts.slice(0, 100)));
-          await heryAutoPilotLog(env, "success", "Paket draf konten berhasil dibuat.", { draftId: draft.id, sourceAnalysisId: id });
+          await heryAutoPilotLog(env, "success", "Paket draf konten berhasil dibuat.", { draftId: draft.id, sourceAnalysisId: id, generationMode });
           return Response.json({ success: true, draft });
         } catch (error) {
           return Response.json({ error: error.message || "Gagal membuat draf konten." }, { status: 500 });
