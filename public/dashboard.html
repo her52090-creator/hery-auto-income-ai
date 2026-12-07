@@ -1147,5 +1147,116 @@ async function loadHeryNotifications() {
 
 loadHeryNotifications();
 </script>
+  <section style="background:#171717;color:white;padding:20px;border-radius:12px;margin:20px 0">
+  <h2>📊 HERY AI ANALYTICS REPORT</h2>
+  <p>Laporan performa channel YouTube.</p>
+
+  <button onclick="loadHeryAnalytics()"
+    style="padding:10px;background:#eab308;color:black;border:0;border-radius:8px">
+    ANALISIS CHANNEL
+  </button>
+
+  <button onclick="downloadHeryAnalytics()"
+    style="padding:10px;background:#22c55e;color:black;border:0;border-radius:8px">
+    DOWNLOAD CSV
+  </button>
+
+  <div id="heryAnalyticsResult" style="margin-top:15px">
+    Klik ANALISIS CHANNEL untuk memuat laporan.
+  </div>
+</section>
+
+<script>
+let heryAnalyticsData = [];
+
+async function loadHeryAnalytics() {
+  const box = document.getElementById("heryAnalyticsResult");
+  box.textContent = "Sedang menganalisis...";
+
+  try {
+    const response = await fetch("/api/youtube/dashboard");
+    const data = await response.json();
+
+    if (!response.ok) {
+      throw new Error(data.error || "Gagal mengambil data YouTube");
+    }
+
+    const videos = data.videos || [];
+    heryAnalyticsData = videos;
+
+    const totalViews = videos.reduce(
+      (sum, video) => sum + Number(video.views || 0), 0
+    );
+
+    const sorted = [...videos].sort(
+      (a, b) => Number(b.views || 0) - Number(a.views || 0)
+    );
+
+    box.replaceChildren();
+
+    const summary = document.createElement("div");
+    summary.innerHTML =
+      "<p>Jumlah video dianalisis: <b>" + videos.length +
+      "</b></p><p>Total views dari daftar video: <b>" +
+      totalViews.toLocaleString("id-ID") + "</b></p>";
+
+    box.appendChild(summary);
+
+    const heading = document.createElement("h3");
+    heading.textContent = "Video dengan performa tertinggi";
+    box.appendChild(heading);
+
+    sorted.slice(0, 10).forEach((video, index) => {
+      const item = document.createElement("p");
+      item.textContent = (index + 1) + ". " +
+        video.title + " — " +
+        Number(video.views || 0).toLocaleString("id-ID") + " views";
+      item.style.cssText =
+        "background:#292929;padding:10px;border-radius:8px";
+      box.appendChild(item);
+    });
+
+    const note = document.createElement("small");
+    note.textContent =
+      "Catatan: total views dihitung dari daftar video yang dikembalikan API, bukan seluruh histori channel.";
+    box.appendChild(note);
+
+  } catch (error) {
+    box.textContent = "Gagal membuat laporan: " + error.message;
+  }
+}
+
+function downloadHeryAnalytics() {
+  if (!heryAnalyticsData.length) {
+    alert("Jalankan ANALISIS CHANNEL terlebih dahulu.");
+    return;
+  }
+
+  const rows = [
+    ["Judul Video", "Views"],
+    ...heryAnalyticsData.map(video => [
+      video.title || "",
+      video.views || 0
+    ])
+  ];
+
+  const csv = rows.map(row =>
+    row.map(value =>
+      '"' + String(value).replace(/"/g, '""') + '"'
+    ).join(",")
+  ).join("\r\n");
+
+  const blob = new Blob(["\uFEFF" + csv], {
+    type: "text/csv;charset=utf-8;"
+  });
+
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = "hery-analytics-report.csv";
+  link.click();
+  URL.revokeObjectURL(url);
+}
+</script>
 </body>
 </html>
