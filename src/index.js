@@ -120,10 +120,10 @@ async function heryLog(env, action, detail) {
   await env.HERY_KV.put("auto_pilot_logs", JSON.stringify(logs.slice(0, 100)));
 }
 
-async function runHeryAutoPilot(env) {
+async function runHeryAutoPilot(env, force = false) {
   const now = new Date();
   const hour = now.getUTCHours();
-  if (hour < 0 || hour > 13) return { skipped: true, reason: "Di luar jadwal 07.00-20.00 WIB" };
+  if (!force && hour > 13) return { skipped: true, reason: "Di luar jadwal 07.00-20.00 WIB" };
   const stored = await env.HERY_KV.get("youtube_connection");
   if (!stored) {
     await heryLog(env, "Analisis dilewati", "YouTube belum terhubung");
@@ -1072,7 +1072,7 @@ if (
           message: "Keputusan disimpan. Tidak ada video yang diunggah atau diterbitkan." });
       }
       if (path === "/api/auto-pilot/run" && method === "POST") {
-        try { return Response.json(await runHeryAutoPilot(env)); }
+        try { return Response.json(await runHeryAutoPilot(env, true)); }
         catch (error) {
           await heryLog(env, "Analisis gagal", error.message);
           return Response.json({ error: error.message }, { status: 502 });
