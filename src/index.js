@@ -355,6 +355,58 @@ if (!channelResponse.ok) {
       `);
       
     }
+    // HERY AI TASK MANAGER STORAGE
+if (
+  path === "/api/tasks" &&
+  (method === "GET" || method === "POST")
+) {
+  try {
+    const sid = await getSession(request, env);
+
+    if (!sid) {
+      return Response.json(
+        { error: "Login diperlukan" },
+        { status: 401 }
+      );
+    }
+
+    if (method === "GET") {
+      const stored = await env.HERY_KV.get("hery_tasks");
+      const tasks = stored ? JSON.parse(stored) : [];
+
+      return Response.json({ success: true, tasks });
+    }
+
+    const body = await request.json();
+
+    if (!Array.isArray(body.tasks) || body.tasks.length > 200) {
+      return Response.json(
+        { error: "Data tugas tidak valid" },
+        { status: 400 }
+      );
+    }
+
+    const tasks = body.tasks.map(task => ({
+      title: String(task.title || "").slice(0, 200),
+      priority: String(task.priority || "Normal").slice(0, 30),
+      deadline: String(task.deadline || "").slice(0, 20),
+      status: String(task.status || "Belum dikerjakan").slice(0, 50)
+    }));
+
+    await env.HERY_KV.put("hery_tasks", JSON.stringify(tasks));
+
+    return Response.json({
+      success: true,
+      message: "Tugas berhasil disimpan",
+      count: tasks.length
+    });
+  } catch (error) {
+    return Response.json({
+      error: "Penyimpanan tugas gagal",
+      details: error.message
+    }, { status: 500 });
+  }
+}
     // HERY AI GOAL TRACKER STORAGE
 if (
   path === "/api/goal-settings" &&
