@@ -353,50 +353,7 @@ if (!channelResponse.ok) {
         <p>Token disimpan dalam bentuk terenkripsi.</p>
         <p><a href="/youtube.html">Kembali ke halaman YouTube</a></p>
       `);
-      // HERY AI VIDEO SCHEDULE STORAGE
-if (
-  path === "/api/video-schedules" &&
-  (method === "GET" || method === "POST")
-) {
-  try {
-    const sid = await getSession(request, env);
-    if (!sid) {
-      return Response.json({ error: "Login diperlukan" }, { status: 401 });
-    }
-
-    if (method === "GET") {
-      const stored = await env.HERY_KV.get("video_schedules");
-      const schedules = stored ? JSON.parse(stored) : [];
-      return Response.json({ success: true, schedules });
-    }
-
-    const body = await request.json();
-    if (!Array.isArray(body.schedules) || body.schedules.length > 200) {
-      return Response.json({ error: "Data jadwal tidak valid" }, { status: 400 });
-    }
-
-    const schedules = body.schedules.map(item => ({
-      title: String(item.title || "").slice(0, 200),
-      date: String(item.date || "").slice(0, 20),
-      time: String(item.time || "").slice(0, 10),
-      type: String(item.type || "").slice(0, 100),
-      status: String(item.status || "Direncanakan").slice(0, 50)
-    }));
-
-    await env.HERY_KV.put("video_schedules", JSON.stringify(schedules));
-
-    return Response.json({
-      success: true,
-      message: "Jadwal berhasil disimpan",
-      count: schedules.length
-    });
-  } catch (error) {
-    return Response.json({
-      error: "Penyimpanan jadwal gagal",
-      details: error.message
-    }, { status: 500 });
-  }
-}
+      
     }// HERY AI VIDEO LIBRARY STORAGE
 if (
   path === "/api/video-library" &&
@@ -452,6 +409,50 @@ if (
   } catch (error) {
     return Response.json({
       error: "Penyimpanan video library gagal",
+      details: error.message
+    }, { status: 500 });
+  }
+}
+    // HERY AI VIDEO SCHEDULE STORAGE
+if (
+  path === "/api/video-schedules" &&
+  (method === "GET" || method === "POST")
+) {
+  try {
+    const sid = await getSession(request, env);
+    if (!sid) {
+      return Response.json({ error: "Login diperlukan" }, { status: 401 });
+    }
+
+    if (method === "GET") {
+      const stored = await env.HERY_KV.get("video_schedules");
+      const schedules = stored ? JSON.parse(stored) : [];
+      return Response.json({ success: true, schedules });
+    }
+
+    const body = await request.json();
+    if (!Array.isArray(body.schedules) || body.schedules.length > 200) {
+      return Response.json({ error: "Data jadwal tidak valid" }, { status: 400 });
+    }
+
+    const schedules = body.schedules.map(item => ({
+      title: String(item.title || "").slice(0, 200),
+      date: String(item.date || "").slice(0, 20),
+      time: String(item.time || "").slice(0, 10),
+      type: String(item.type || "").slice(0, 100),
+      status: String(item.status || "Direncanakan").slice(0, 50)
+    }));
+
+    await env.HERY_KV.put("video_schedules", JSON.stringify(schedules));
+
+    return Response.json({
+      success: true,
+      message: "Jadwal berhasil disimpan",
+      count: schedules.length
+    });
+  } catch (error) {
+    return Response.json({
+      error: "Penyimpanan jadwal gagal",
       details: error.message
     }, { status: 500 });
   }
