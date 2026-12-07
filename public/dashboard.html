@@ -1072,5 +1072,80 @@ function renderHerySchedules() {
 
 loadHerySchedules();
 </script>
+  <section style="background:#171717;color:white;padding:20px;border-radius:12px;margin:20px 0">
+  <h2>🔔 HERY AI NOTIFICATION CENTER</h2>
+  <p>Ringkasan pemberitahuan aktivitas aplikasi.</p>
+  <button onclick="loadHeryNotifications()"
+    style="padding:10px;background:#eab308;color:black;border:0;border-radius:8px">
+    MUAT NOTIFIKASI
+  </button>
+  <div id="heryNotifications" style="margin-top:15px">
+    Memuat notifikasi...
+  </div>
+</section>
+
+<script>
+async function loadHeryNotifications() {
+  const box = document.getElementById("heryNotifications");
+  box.textContent = "Memuat notifikasi...";
+
+  try {
+    const [scheduleResponse, projectResponse, libraryResponse] =
+      await Promise.all([
+        fetch("/api/video-schedules"),
+        fetch("/api/video-projects"),
+        fetch("/api/video-library")
+      ]);
+
+    const responses = [
+      scheduleResponse,
+      projectResponse,
+      libraryResponse
+    ];
+
+    if (responses.some(response => !response.ok)) {
+      throw new Error("Gagal mengambil data aplikasi");
+    }
+
+    const [scheduleData, projectData, libraryData] =
+      await Promise.all(responses.map(response => response.json()));
+
+    const messages = [];
+
+    (scheduleData.schedules || []).forEach(item => {
+      messages.push("📅 Jadwal: " + item.title + " — " +
+        item.date + " " + item.time);
+    });
+
+    (projectData.projects || []).forEach(item => {
+      messages.push("🎬 Proyek: " + item.title + " — " + item.status);
+    });
+
+    (libraryData.videos || []).forEach(item => {
+      messages.push("📁 Library: " + item.title + " — " + item.status);
+    });
+
+    box.replaceChildren();
+
+    if (!messages.length) {
+      box.textContent = "Belum ada notifikasi.";
+      return;
+    }
+
+    messages.forEach(message => {
+      const item = document.createElement("p");
+      item.textContent = message;
+      item.style.cssText =
+        "background:#292929;padding:12px;border-radius:8px;margin:8px 0";
+      box.appendChild(item);
+    });
+
+  } catch (error) {
+    box.textContent = "Gagal memuat notifikasi: " + error.message;
+  }
+}
+
+loadHeryNotifications();
+</script>
 </body>
 </html>
