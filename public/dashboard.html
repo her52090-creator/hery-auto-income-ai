@@ -25,6 +25,72 @@ a{color:#38bdf8}
 <h2>Dashboard Statistik YouTube</h2>
 <p><a href="/youtube.html">Kembali ke Koneksi YouTube</a></p>
 
+
+<section class="card" id="hery-auto-pilot">
+<h2>🤖 HERY AI AUTO PILOT</h2>
+<p>Analisis otomatis setiap jam, pukul 07.00–20.00 WIB. Semua hasil menunggu persetujuan admin.</p>
+<p id="autoPilotStatus">Memuat status...</p>
+<button onclick="loadAutoPilot()">PERBARUI AUTO PILOT</button>
+<button onclick="runAutoPilotNow()">JALANKAN ANALISIS SEKARANG</button>
+<h3>Approval Center</h3><div id="autoPilotProposals">Memuat...</div>
+<h3>Automation Log</h3><div id="autoPilotLogs">Memuat...</div>
+</section>
+<script>
+async function autoPilotCall(path, options={}) {
+ const response=await fetch(path,{credentials:"same-origin",...options});
+ const data=await response.json();
+ if(!response.ok) throw new Error(data.error||"Permintaan gagal");
+ return data;
+}
+async function loadAutoPilot(){
+ const status=document.getElementById("autoPilotStatus");
+ try{
+  const [s,p,l]=await Promise.all([
+   autoPilotCall("/api/auto-pilot/status"),
+   autoPilotCall("/api/auto-pilot/proposals"),
+   autoPilotCall("/api/auto-pilot/logs")
+  ]);
+  status.textContent="Jadwal: "+s.schedule+" | Menunggu persetujuan: "+s.pending;
+  const box=document.getElementById("autoPilotProposals"); box.replaceChildren();
+  if(!p.proposals.length) box.textContent="Belum ada rekomendasi.";
+  p.proposals.forEach(item=>{
+   const card=document.createElement("div"); card.className="video";
+   const title=document.createElement("strong"); title.textContent=item.title;
+   const reason=document.createElement("p"); reason.textContent=item.reason+" Rekomendasi: "+item.recommendation;
+   const state=document.createElement("p"); state.textContent="Status: "+item.status+" | "+new Date(item.createdAt).toLocaleString("id-ID");
+   card.append(title,reason,state);
+   if(item.status==="pending") ["approve","reject"].forEach(decision=>{
+    const b=document.createElement("button"); b.textContent=decision==="approve"?"SETUJUI":"TOLAK";
+    b.style.marginRight="8px"; b.onclick=()=>decideAutoPilot(item.id,decision); card.appendChild(b);
+   });
+   box.appendChild(card);
+  });
+  const logs=document.getElementById("autoPilotLogs"); logs.replaceChildren();
+  if(!l.logs.length) logs.textContent="Belum ada aktivitas.";
+  l.logs.slice(0,20).forEach(entry=>{
+   const p=document.createElement("p"); p.className="muted";
+   p.textContent=new Date(entry.at).toLocaleString("id-ID")+" — "+entry.action+": "+entry.detail;
+   logs.appendChild(p);
+  });
+ }catch(error){status.textContent="Auto Pilot: "+error.message;}
+}
+async function decideAutoPilot(id,decision){
+ try{
+  const d=await autoPilotCall("/api/auto-pilot/decision",{method:"POST",
+   headers:{"Content-Type":"application/json"},body:JSON.stringify({id,decision})});
+  alert(d.message); await loadAutoPilot();
+ }catch(error){alert(error.message);}
+}
+async function runAutoPilotNow(){
+ try{
+  const d=await autoPilotCall("/api/auto-pilot/run",{method:"POST"});
+  alert(d.skipped?d.reason:"Analisis selesai. Rekomendasi menunggu persetujuan admin.");
+  await loadAutoPilot();
+ }catch(error){alert("Analisis gagal: "+error.message);}
+}
+loadAutoPilot();
+</script>
+
 <div class="card">
 <h2 id="channel">Memuat channel...</h2>
 <div class="stats">
