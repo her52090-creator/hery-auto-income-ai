@@ -1190,6 +1190,28 @@ if (
         }
       }
 
+      if (path === "/api/auto-pilot/content-draft/update" && method === "POST") {
+        try {
+          const body = await request.json();
+          const id = String(body.id || "");
+          const allowed = ["title", "description", "videoIdea", "videoPrompt", "thumbnailPrompt", "suggestedPublishTime"];
+          const drafts = JSON.parse(await env.HERY_KV.get("hery_auto_pilot_content_drafts") || "[]");
+          const index = drafts.findIndex(x => x.id === id);
+          if (index < 0) return Response.json({ error: "Draf tidak ditemukan." }, { status: 404 });
+          for (const key of allowed) {
+            if (typeof body[key] === "string") drafts[index][key] = body[key].slice(0, key === "description" ? 5000 : 2000);
+          }
+          if (Array.isArray(body.hashtags)) drafts[index].hashtags = body.hashtags.slice(0, 20).map(x => String(x).slice(0, 80));
+          if (Array.isArray(body.tags)) drafts[index].tags = body.tags.slice(0, 30).map(x => String(x).slice(0, 100));
+          drafts[index].updatedAt = new Date().toISOString();
+          await env.HERY_KV.put("hery_auto_pilot_content_drafts", JSON.stringify(drafts.slice(0, 100)));
+          await heryAutoPilotLog(env, "success", "Draf konten diperbarui.", { draftId: id });
+          return Response.json({ success: true, draft: drafts[index] });
+        } catch (error) {
+          return Response.json({ error: error.message || "Gagal menyimpan draf." }, { status: 500 });
+        }
+      }
+
       if (path === "/api/auto-pilot/content-drafts" && method === "GET") {
         const drafts = JSON.parse(await env.HERY_KV.get("hery_auto_pilot_content_drafts") || "[]");
         return Response.json({ success: true, drafts });
