@@ -1714,5 +1714,162 @@ function renderWorkflow() {
 
 loadWorkflow();
 </script>
+  <!-- HERY AI CONTENT CALENDAR -->
+<section style="background:#171717;color:white;padding:20px;border-radius:12px;margin:20px 0">
+  <h2>📅 HERY AI CONTENT CALENDAR</h2>
+  <p>Kalender jadwal produksi dan upload konten YouTube.</p>
+
+  <div style="display:flex;justify-content:space-between;align-items:center;gap:10px">
+    <button onclick="changeHeryMonth(-1)">◀ Sebelumnya</button>
+    <h3 id="heryCalendarMonth"></h3>
+    <button onclick="changeHeryMonth(1)">Berikutnya ▶</button>
+  </div>
+
+  <div id="heryCalendarGrid"
+    style="display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;margin-top:15px">
+  </div>
+
+  <div id="heryCalendarInfo" style="margin-top:15px"></div>
+</section>
+
+<script>
+let heryCalendarDate = new Date();
+let heryCalendarSchedules = [];
+
+async function loadHeryCalendar() {
+  const info = document.getElementById("heryCalendarInfo");
+
+  try {
+    const response = await fetch("/api/video-schedules");
+    const data = await response.json();
+
+    if (!response.ok) {
+      throw new Error(data.error || "Gagal memuat jadwal");
+    }
+
+    heryCalendarSchedules = data.schedules || [];
+    renderHeryCalendar();
+  } catch (error) {
+    info.textContent = "Gagal memuat kalender: " + error.message;
+  }
+}
+
+function changeHeryMonth(amount) {
+  heryCalendarDate.setMonth(
+    heryCalendarDate.getMonth() + amount,
+    1
+  );
+  renderHeryCalendar();
+}
+
+function renderHeryCalendar() {
+  const grid = document.getElementById("heryCalendarGrid");
+  const monthTitle = document.getElementById("heryCalendarMonth");
+  const info = document.getElementById("heryCalendarInfo");
+
+  grid.replaceChildren();
+  info.replaceChildren();
+
+  const year = heryCalendarDate.getFullYear();
+  const month = heryCalendarDate.getMonth();
+
+  monthTitle.textContent = new Date(year, month, 1)
+    .toLocaleDateString("id-ID", {
+      month: "long",
+      year: "numeric"
+    });
+
+  const days = ["Min", "Sen", "Sel", "Rab", "Kam", "Jum", "Sab"];
+
+  days.forEach(day => {
+    const cell = document.createElement("div");
+    cell.textContent = day;
+    cell.style.cssText =
+      "text-align:center;font-weight:bold;padding:8px 0;background:#333;border-radius:5px;font-size:12px";
+    grid.appendChild(cell);
+  });
+
+  const firstDay = new Date(year, month, 1).getDay();
+  const totalDays = new Date(year, month + 1, 0).getDate();
+
+  for (let i = 0; i < firstDay; i++) {
+    grid.appendChild(document.createElement("div"));
+  }
+
+  for (let day = 1; day <= totalDays; day++) {
+    const dateKey =
+      year + "-" +
+      String(month + 1).padStart(2, "0") + "-" +
+      String(day).padStart(2, "0");
+
+    const scheduled = heryCalendarSchedules.filter(
+      item => item.date === dateKey
+    );
+
+    const cell = document.createElement("button");
+    cell.type = "button";
+    cell.textContent = day + (scheduled.length ? " •" : "");
+    cell.style.cssText =
+      "min-height:48px;border:1px solid #555;border-radius:6px;background:" +
+      (scheduled.length ? "#854d0e" : "#292929") +
+      ";color:white;cursor:pointer";
+
+    cell.onclick = () => showHeryCalendarDay(dateKey);
+
+    grid.appendChild(cell);
+  }
+
+  const total = document.createElement("p");
+  total.textContent =
+    "Total jadwal bulan ini: " +
+    heryCalendarSchedules.filter(item =>
+      item.date && item.date.startsWith(
+        year + "-" + String(month + 1).padStart(2, "0")
+      )
+    ).length;
+
+  info.appendChild(total);
+}
+
+function showHeryCalendarDay(dateKey) {
+  const info = document.getElementById("heryCalendarInfo");
+  info.replaceChildren();
+
+  const heading = document.createElement("h3");
+  heading.textContent = "Jadwal tanggal " + dateKey;
+  info.appendChild(heading);
+
+  const matches = heryCalendarSchedules.filter(
+    item => item.date === dateKey
+  );
+
+  if (!matches.length) {
+    const empty = document.createElement("p");
+    empty.textContent = "Belum ada jadwal pada tanggal ini.";
+    info.appendChild(empty);
+    return;
+  }
+
+  matches.forEach(item => {
+    const card = document.createElement("div");
+    card.style.cssText =
+      "background:#292929;padding:12px;margin:8px 0;border-radius:8px";
+
+    const title = document.createElement("strong");
+    title.textContent = item.title || "Tanpa judul";
+
+    const detail = document.createElement("p");
+    detail.textContent =
+      "Waktu: " + (item.time || "-") +
+      " | Jenis: " + (item.type || "-") +
+      " | Status: " + (item.status || "-");
+
+    card.append(title, detail);
+    info.appendChild(card);
+  });
+}
+
+loadHeryCalendar();
+</script>
 </body>
 </html>
