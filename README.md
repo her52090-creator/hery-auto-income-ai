@@ -44,3 +44,15 @@ The workflow format and node names vary by model and custom nodes. This app deli
 - For remote use, add authentication, HTTPS, CSRF protections, upload limits, queue limits, and secure access controls before deployment.
 - Uploaded images are sent to your configured ComfyUI server.
 - Do not put secrets or passwords into prompts or workflow files.
+
+## HERY AI Auto Pilot (Cloudflare Worker)
+
+The Auto Pilot reads channel statistics using the connected YouTube read-only permission, runs on the configured hourly schedule (07:00–20:00 WIB), and places recommendations in an approval queue. Approval only marks a recommendation as approved; it does not publish or upload anything.
+
+Content drafts can use the optional Cloudflare Workers AI binding:
+- Wrangler binding name: `AI` (declared in `wrangler.jsonc`).
+- Model configured in code: `@cf/meta/llama-3.1-8b-instruct`.
+- If the AI binding or model call is unavailable, the app falls back to clearly labeled template drafts.
+- Review generated titles, descriptions, tags, prompts, copyright, and factual claims before using them.
+
+The Auto Pilot does not currently generate video files or upload/publish to YouTube. The separate local ComfyUI generator requires a GPU-capable computer/server and a configured model workflow as described above.
