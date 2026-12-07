@@ -1149,6 +1149,52 @@ if (
         }
       }
 
+      if (path === "/api/auto-pilot/content-draft" && method === "POST") {
+        try {
+          const body = await request.json();
+          const id = String(body.id || "");
+          const approvals = JSON.parse(await env.HERY_KV.get("hery_auto_pilot_approvals") || "[]");
+          const item = approvals.find(x => x.id === id);
+          if (!item) return Response.json({ error: "Analisis tidak ditemukan." }, { status: 404 });
+          if (item.status !== "approved") {
+            return Response.json({ error: "Setujui rekomendasi terlebih dahulu sebelum membuat draf." }, { status: 409 });
+          }
+          const sourceTitle = item.topVideo?.title || "Konten baru untuk channel";
+          const channelName = item.channel || "Hery Musical";
+          const title = sourceTitle.length > 82 ? sourceTitle.slice(0, 79) + "..." : sourceTitle;
+          const safeTitle = title.replace(/[<>]/g, "");
+          const draft = {
+            id: "draft-" + Date.now() + "-" + randomHex(4),
+            createdAt: new Date().toISOString(),
+            sourceAnalysisId: id,
+            status: "draft",
+            channel: channelName,
+            title: safeTitle,
+            description: safeTitle + "\\n\\nIkuti channel untuk konten musik dan hiburan terbaru.\\n\\n#HeryMusical #MusikViral #MusikIndonesia",
+            hashtags: ["#HeryMusical", "#MusikViral", "#MusikIndonesia", "#MusikTerbaru"],
+            tags: ["Hery Musical", "musik viral", "musik terbaru", "DJ remix", "musik Indonesia"],
+            videoIdea: "Buat konsep baru yang mengambil pelajaran dari performa video: " + sourceTitle + ". Gunakan aransemen, visual, dan narasi orisinal; jangan menyalin karya lain.",
+            videoPrompt: "Create an original, engaging music video concept for the channel " + channelName + ". Theme inspired by the broad audience appeal of: " + sourceTitle + ". Use original visuals, clear subject, dynamic but tasteful camera movement, polished lighting, and a coherent beginning, middle, and ending. Do not reproduce existing copyrighted footage, characters, or music.",
+            thumbnailPrompt: "Create a high-contrast 16:9 YouTube thumbnail for an original music video. Main theme: " + safeTitle + ". One clear focal subject, expressive composition, vivid lighting, readable visual hierarchy, no logos or misleading claims. Leave clean space for a short title.",
+            suggestedPublishTime: "18.00 WIB (saran awal; sesuaikan dengan analitik audiens)",
+            sourceMetrics: item.metrics || {},
+            disclaimer: "Draf otomatis berbasis aturan dan data analitik; periksa fakta, hak cipta, dan kualitas sebelum digunakan."
+          };
+          const drafts = JSON.parse(await env.HERY_KV.get("hery_auto_pilot_content_drafts") || "[]");
+          drafts.unshift(draft);
+          await env.HERY_KV.put("hery_auto_pilot_content_drafts", JSON.stringify(drafts.slice(0, 100)));
+          await heryAutoPilotLog(env, "success", "Paket draf konten berhasil dibuat.", { draftId: draft.id, sourceAnalysisId: id });
+          return Response.json({ success: true, draft });
+        } catch (error) {
+          return Response.json({ error: error.message || "Gagal membuat draf konten." }, { status: 500 });
+        }
+      }
+
+      if (path === "/api/auto-pilot/content-drafts" && method === "GET") {
+        const drafts = JSON.parse(await env.HERY_KV.get("hery_auto_pilot_content_drafts") || "[]");
+        return Response.json({ success: true, drafts });
+      }
+
       if (path === "/api/auto-pilot/approval" && method === "POST") {
         const body = await request.json();
         const id = String(body.id || "");
