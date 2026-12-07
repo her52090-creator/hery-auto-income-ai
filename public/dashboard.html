@@ -1896,6 +1896,8 @@ loadHeryCalendar();
   <div id="heryPerformanceTop"></div>
   <h3>🧠 HERY AI SMART INSIGHT</h3>
 <div id="herySmartInsight"></div>
+  <h3>🚀 HERY AI VIRAL CONTENT PREDICTOR</h3>
+<div id="heryViralPredictor"></div>
 
   <h3>📊 Riwayat Performa</h3>
   <div id="heryPerformanceHistory"></div>
@@ -1931,6 +1933,57 @@ async function loadHeryPerformance() {
   } catch (error) {
     status.textContent = "Gagal memuat data: " + error.message;
   }
+}
+
+function renderHeryViralPredictor() {
+  const box = document.getElementById("heryViralPredictor");
+  box.replaceChildren();
+
+  if (!heryPerformanceVideos.length) {
+    box.textContent = "Perbarui data YouTube terlebih dahulu.";
+    return;
+  }
+
+  const sorted = [...heryPerformanceVideos].sort(
+    (a, b) => b.views - a.views
+  );
+
+  const average = sorted.reduce(
+    (sum, video) => sum + video.views, 0
+  ) / sorted.length;
+
+  const best = sorted[0];
+
+  const score = average > 0
+    ? Math.min(100, Math.round((best.views / average) * 50))
+    : 0;
+
+  const title = document.createElement("h3");
+  title.textContent = "📊 SKOR POTENSI KONTEN";
+
+  const scoreText = document.createElement("p");
+  scoreText.textContent = score + " / 100";
+
+  const explanation = document.createElement("p");
+  explanation.textContent =
+    "Video dengan performa tertinggi: " + best.title;
+
+  const recommendation = document.createElement("p");
+  recommendation.textContent =
+    "Views video terbaik: " +
+    best.views.toLocaleString("id-ID") +
+    ". Gunakan tema video ini sebagai inspirasi konten berikutnya.";
+
+  const note = document.createElement("small");
+  note.textContent =
+    "Skor adalah indikator sederhana berdasarkan perbandingan views video terbaik dengan rata-rata views. Bukan prediksi viral atau jaminan jumlah penonton.";
+
+  [title, scoreText, explanation, recommendation, note]
+    .forEach(item => {
+      item.style.cssText =
+        "background:#292929;padding:12px;margin:8px 0;border-radius:8px";
+      box.appendChild(item);
+    });
 }
 
 function renderHerySmartInsight() {
