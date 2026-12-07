@@ -354,7 +354,68 @@ if (!channelResponse.ok) {
         <p><a href="/youtube.html">Kembali ke halaman YouTube</a></p>
       `);
       
-    }// HERY AI VIDEO LIBRARY STORAGE
+    }
+    // HERY AI GOAL TRACKER STORAGE
+if (
+  path === "/api/goal-settings" &&
+  (method === "GET" || method === "POST")
+) {
+  try {
+    const sid = await getSession(request, env);
+
+    if (!sid) {
+      return Response.json(
+        { error: "Login diperlukan" },
+        { status: 401 }
+      );
+    }
+
+    if (method === "GET") {
+      const stored = await env.HERY_KV.get("goal_settings");
+      const goals = stored ? JSON.parse(stored) : {
+        videos: 100,
+        views: 100000,
+        subscribers: 1000
+      };
+
+      return Response.json({ success: true, goals });
+    }
+
+    const body = await request.json();
+
+    const goals = {
+      videos: Number(body.videos),
+      views: Number(body.views),
+      subscribers: Number(body.subscribers)
+    };
+
+    if (!Object.values(goals).every(value =>
+      Number.isSafeInteger(value) && value > 0
+    )) {
+      return Response.json(
+        { error: "Target harus berupa angka positif" },
+        { status: 400 }
+      );
+    }
+
+    await env.HERY_KV.put(
+      "goal_settings",
+      JSON.stringify(goals)
+    );
+
+    return Response.json({
+      success: true,
+      message: "Target berhasil disimpan"
+    });
+
+  } catch (error) {
+    return Response.json({
+      error: "Penyimpanan target gagal",
+      details: error.message
+    }, { status: 500 });
+  }
+}
+    // HERY AI VIDEO LIBRARY STORAGE
 if (
   path === "/api/video-library" &&
   (method === "GET" || method === "POST")
