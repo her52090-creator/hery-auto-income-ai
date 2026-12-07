@@ -25,7 +25,7 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;color:#cbd5e1}
 <p id="message" class="muted"></p>
 </div>
 <div class="panel"><h2>📥 Approval Center</h2><p class="muted">Setujui atau tolak rekomendasi. Persetujuan tidak otomatis mengunggah video.</p><div id="approvals">Memuat...</div></div>
-<div class="panel"><h2>📋 Automation Log</h2><div id="logs">Memuat...</div></div>
+<div class="panel"><h2>🧰 Pusat Produksi Konten</h2><p class="muted">Paket draf dibuat dari rekomendasi yang sudah disetujui. Periksa dan edit sebelum digunakan.</p><div id="drafts">Memuat...</div></div>\n<div class="panel"><h2>📋 Automation Log</h2><div id="logs">Memuat...</div></div>
 <p><a href="/dashboard.html" style="color:#38bdf8">← Kembali ke Dashboard</a></p>
 </main>
 <script>
@@ -39,10 +39,10 @@ function el(tag, text, parent){const n=document.createElement(tag);n.textContent
 async function loadAll(){
  const msg=document.getElementById("message");msg.textContent="Memuat data...";
  try{
-  const [s,a,l]=await Promise.all([api("/api/auto-pilot/status"),api("/api/auto-pilot/approvals"),api("/api/auto-pilot/logs")]);
+  const [s,a,l,d]=await Promise.all([api("/api/auto-pilot/status"),api("/api/auto-pilot/approvals"),api("/api/auto-pilot/logs"),api("/api/auto-pilot/content-drafts")]);
   const box=document.getElementById("status");box.replaceChildren();
   ["Jadwal: "+s.schedule,"Menunggu: "+s.pending,"Disetujui: "+s.approved,"Ditolak: "+s.rejected].forEach(x=>el("span",x,box));
-  renderApprovals(a.approvals||[]);renderLogs(l.logs||[]);msg.textContent="Data berhasil diperbarui.";
+  renderApprovals(a.approvals||[]);renderLogs(l.logs||[]);renderDrafts(d.drafts||[]);msg.textContent="Data berhasil diperbarui.";
  }catch(e){msg.textContent="Gagal memuat: "+e.message;}
 }
 function renderApprovals(items){
@@ -65,6 +65,23 @@ function renderApprovals(items){
 async function decide(id,decision){
  try{await api("/api/auto-pilot/approval",{method:"POST",body:JSON.stringify({id,decision})});await loadAll();}
  catch(e){document.getElementById("message").textContent=e.message;}
+}
+async function makeDraft(id){
+ const msg=document.getElementById("message");msg.textContent="Membuat paket draf konten...";
+ try{await api("/api/auto-pilot/content-draft",{method:"POST",body:JSON.stringify({id})});await loadAll();msg.textContent="Paket draf berhasil dibuat. Periksa Pusat Produksi Konten.";}
+ catch(e){msg.textContent="Gagal membuat draf: "+e.message;}
+}
+function renderDrafts(items){
+ const box=document.getElementById("drafts");box.replaceChildren();
+ if(!items.length){el("p","Belum ada paket draf. Setujui rekomendasi lalu tekan Buat Paket Draf Konten.",box);return;}
+ items.forEach(d=>{
+  const card=el("div","",box);card.className="item";
+  el("strong",d.title,card);
+  el("p","Status: "+d.status+" • Saran publikasi: "+d.suggestedPublishTime,card);
+  ["description","hashtags","tags","videoIdea","videoPrompt","thumbnailPrompt","disclaimer"].forEach(k=>{
+   if(d[k]){el("strong",k==="videoIdea"?"Ide video":k==="videoPrompt"?"Prompt video":k==="thumbnailPrompt"?"Prompt thumbnail":k==="description"?"Deskripsi":k==="hashtags"?"Hashtag":k==="tags"?"Tag":"Catatan",card);el("pre",Array.isArray(d[k])?d[k].join(" "):d[k],card);}
+  });
+ });
 }
 function renderLogs(items){
  const box=document.getElementById("logs");box.replaceChildren();
