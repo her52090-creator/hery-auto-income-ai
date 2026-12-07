@@ -5,6 +5,9 @@
   "main": "src/index.js",
   "compatibility_date": "2026-12-05",
   "compatibility_flags": ["nodejs_compat"],
+  "triggers": {
+    "crons": ["0 0-13 * * *"]
+  },
   "assets": {
     "directory": "./public",
     "binding": "ASSETS"
