@@ -1,10 +1,16 @@
-
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "hery-auto-income-ai",
   "main": "src/index.js",
   "compatibility_date": "2026-12-05",
   "compatibility_flags": ["nodejs_compat"],
+  "triggers": { "crons": ["0 0-13 * * *"] },
+  "kv_namespaces": [
+    {
+      "binding": "HERY_KV",
+      "id": "c226f137cf834b329488c17f7b01f298"
+    }
+  ],
   "assets": {
     "directory": "./public",
     "binding": "ASSETS"
