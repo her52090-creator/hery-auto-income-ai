@@ -79,7 +79,8 @@ function renderDrafts(items){
  items.forEach(d=>{
   const card=el("div","",box);card.className="item";
   el("strong",d.title,card);
-  el("p","Status: "+d.status+" • Saran publikasi: "+d.suggestedPublishTime,card);
+  el("p","Status: "+d.status+" • Mesin draf: "+(d.generationMode==="cloudflare-workers-ai"?"AI generatif Cloudflare":"Template cadangan")+" • Saran publikasi: "+d.suggestedPublishTime,card);
+  if(d.disclaimer)el("small",d.disclaimer,card);
   const fields=[
    ["title","Judul"],["description","Deskripsi"],["hashtags","Hashtag"],["tags","Tag"],
    ["videoIdea","Ide video"],["videoPrompt","Prompt video"],["thumbnailPrompt","Prompt thumbnail"],
