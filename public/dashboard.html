@@ -2031,6 +2031,7 @@ async function loadHeryPerformanceHistory() {
   }
 }
 
+
 function renderHeryPerformanceHistory() {
   const box = document.getElementById("heryPerformanceHistory");
   box.replaceChildren();
@@ -2062,20 +2063,47 @@ function renderHeryPerformanceHistory() {
     const latest = heryPerformanceSnapshots[0];
     const previous = heryPerformanceSnapshots[1];
 
-    const difference =
-      Number(latest.totalViews || 0) -
-      Number(previous.totalViews || 0);
+    const latestViews = Number(latest.totalViews || 0);
+    const previousViews = Number(previous.totalViews || 0);
+    const latestVideos = Number(latest.videoCount || 0);
+    const previousVideos = Number(previous.videoCount || 0);
 
-    const comparison = document.createElement("p");
-    comparison.textContent =
-      "Perubahan total views dibanding catatan sebelumnya: " +
+    const difference = latestViews - previousViews;
+    const videoDifference = latestVideos - previousVideos;
+
+    const percentage = previousViews > 0
+      ? ((difference / previousViews) * 100).toFixed(2)
+      : null;
+
+    const comparison = document.createElement("div");
+    comparison.style.cssText =
+      "background:#18352b;padding:15px;margin:12px 0;border-radius:8px";
+
+    const heading = document.createElement("h3");
+    heading.textContent = "PERBANDINGAN PERFORMA";
+
+    const views = document.createElement("p");
+    views.textContent =
+      "Perubahan views: " +
       (difference > 0 ? "+" : "") +
       difference.toLocaleString("id-ID");
 
+    const percent = document.createElement("p");
+    percent.textContent = percentage !== null
+      ? "Persentase perubahan: " +
+        (difference > 0 ? "+" : "") + percentage + "%"
+      : "Persentase perubahan: belum dapat dihitung";
+
+    const videos = document.createElement("p");
+    videos.textContent =
+      "Perubahan jumlah video: " +
+      (videoDifference > 0 ? "+" : "") +
+      videoDifference.toLocaleString("id-ID");
+
+    comparison.append(heading, views, percent, videos);
     box.prepend(comparison);
   }
 }
-
 loadHeryPerformance();
 </script>
 </body>
