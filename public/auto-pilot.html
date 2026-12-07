@@ -98,7 +98,7 @@ function renderDrafts(items){
    try{
     await api("/api/auto-pilot/content-draft/update",{method:"POST",body:JSON.stringify({
      id:d.id,title:editors.title.value,description:editors.description.value,
-     hashtags:editors.hashtags.value.split(/\\s+/).filter(Boolean),
+     hashtags:editors.hashtags.value.split(/\s+/).filter(Boolean),
      tags:editors.tags.value.split(",").map(x=>x.trim()).filter(Boolean),
      videoIdea:editors.videoIdea.value,videoPrompt:editors.videoPrompt.value,
      thumbnailPrompt:editors.thumbnailPrompt.value,suggestedPublishTime:editors.suggestedPublishTime.value
@@ -109,7 +109,7 @@ function renderDrafts(items){
   };
   const copy=el("button","SALIN PAKET KONTEN",card);copy.className="secondary";
   copy.onclick=async()=>{
-   const packageText=fields.map(([key,label])=>label+": "+editors[key].value).join("\\n\\n");
+   const packageText=fields.map(([key,label])=>label+": "+editors[key].value).join("\n\n");
    try{await navigator.clipboard.writeText(packageText);document.getElementById("message").textContent="Paket konten disalin.";}
    catch(e){document.getElementById("message").textContent="Tidak dapat menyalin otomatis. Salin teks dari kolom secara manual.";}
   };
