@@ -462,6 +462,78 @@ if (
     }, { status: 500 });
   }
 }
+  // HERY AI CONTENT PERFORMANCE STORAGE
+if (
+  path === "/api/content-performance" &&
+  (method === "GET" || method === "POST")
+) {
+  try {
+    const sid = await getSession(request, env);
+
+    if (!sid) {
+      return Response.json(
+        { error: "Login diperlukan" },
+        { status: 401 }
+      );
+    }
+
+    if (method === "GET") {
+      const stored = await env.HERY_KV.get("content_performance");
+      const snapshots = stored ? JSON.parse(stored) : [];
+
+      return Response.json({
+        success: true,
+        snapshots
+      });
+    }
+
+    const body = await request.json();
+    const snapshot = body.snapshot;
+
+    if (
+      !snapshot ||
+      typeof snapshot !== "object" ||
+      !Array.isArray(snapshot.videos) ||
+      snapshot.videos.length > 200
+    ) {
+      return Response.json(
+        { error: "Data performa tidak valid" },
+        { status: 400 }
+      );
+    }
+
+    const safeSnapshot = {
+      date: String(snapshot.date || new Date().toISOString()).slice(0, 50),
+      totalViews: Math.max(0, Number(snapshot.totalViews) || 0),
+      videoCount: Math.max(0, Math.min(200, Number(snapshot.videoCount) || 0)),
+      videos: snapshot.videos.map(video => ({
+        title: String(video.title || "").slice(0, 200),
+        views: Math.max(0, Number(video.views) || 0)
+      }))
+    };
+
+    const stored = await env.HERY_KV.get("content_performance");
+    const snapshots = stored ? JSON.parse(stored) : [];
+
+    snapshots.unshift(safeSnapshot);
+
+    await env.HERY_KV.put(
+      "content_performance",
+      JSON.stringify(snapshots.slice(0, 100))
+    );
+
+    return Response.json({
+      success: true,
+      message: "Catatan performa berhasil disimpan"
+    });
+
+  } catch (error) {
+    return Response.json({
+      error: "Penyimpanan performa gagal",
+      details: error.message
+    }, { status: 500 });
+  }
+}
     // HERY AI GOAL TRACKER STORAGE
 if (
   path === "/api/goal-settings" &&
