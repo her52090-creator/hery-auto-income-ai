@@ -1403,5 +1403,161 @@ async function loadHeryGoals() {
 
 loadHeryGoals();
 </script>
+  <section style="background:#171717;color:white;padding:20px;border-radius:12px;margin:20px 0">
+  <h2>📋 HERY AI TASK MANAGER</h2>
+  <p>Kelola pekerjaan produksi konten YouTube.</p>
+
+  <input id="heryTaskTitle" placeholder="Nama tugas"
+    style="width:100%;padding:10px;margin:6px 0;box-sizing:border-box">
+
+  <select id="heryTaskPriority"
+    style="width:100%;padding:10px;margin:6px 0">
+    <option>Tinggi</option>
+    <option selected>Normal</option>
+    <option>Rendah</option>
+  </select>
+
+  <input id="heryTaskDeadline" type="date"
+    style="width:100%;padding:10px;margin:6px 0;box-sizing:border-box">
+
+  <button onclick="addHeryTask()"
+    style="padding:12px;background:#eab308;color:black;border:0;border-radius:8px">
+    TAMBAH TUGAS
+  </button>
+
+  <div id="heryTaskResult" style="margin-top:15px"></div>
+</section>
+
+<script>
+let heryTasks = [];
+
+async function loadHeryTasks() {
+  const box = document.getElementById("heryTaskResult");
+
+  try {
+    const response = await fetch("/api/tasks");
+    const data = await response.json();
+
+    if (!response.ok) throw new Error(data.error || "Gagal memuat tugas");
+
+    heryTasks = data.tasks || [];
+    renderHeryTasks();
+  } catch (error) {
+    box.textContent = "Gagal memuat tugas: " + error.message;
+  }
+}
+
+async function saveHeryTasks() {
+  const response = await fetch("/api/tasks", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ tasks: heryTasks })
+  });
+
+  const data = await response.json();
+
+  if (!response.ok) throw new Error(data.error || "Gagal menyimpan tugas");
+}
+
+async function addHeryTask() {
+  const title = document.getElementById("heryTaskTitle").value.trim();
+  const priority = document.getElementById("heryTaskPriority").value;
+  const deadline = document.getElementById("heryTaskDeadline").value;
+
+  if (!title || !deadline) {
+    alert("Isi nama tugas dan tenggat waktu.");
+    return;
+  }
+
+  heryTasks.push({
+    title,
+    priority,
+    deadline,
+    status: "Belum dikerjakan"
+  });
+
+  try {
+    await saveHeryTasks();
+    document.getElementById("heryTaskTitle").value = "";
+    renderHeryTasks();
+    alert("Tugas berhasil disimpan!");
+  } catch (error) {
+    heryTasks.pop();
+    alert("Gagal menyimpan tugas: " + error.message);
+  }
+}
+
+async function updateHeryTask(index, status) {
+  const old = [...heryTasks];
+  heryTasks[index].status = status;
+
+  try {
+    await saveHeryTasks();
+    renderHeryTasks();
+  } catch (error) {
+    heryTasks = old;
+    renderHeryTasks();
+    alert("Gagal memperbarui tugas: " + error.message);
+  }
+}
+
+async function deleteHeryTask(index) {
+  const old = [...heryTasks];
+  heryTasks.splice(index, 1);
+
+  try {
+    await saveHeryTasks();
+    renderHeryTasks();
+  } catch (error) {
+    heryTasks = old;
+    renderHeryTasks();
+    alert("Gagal menghapus tugas: " + error.message);
+  }
+}
+
+function renderHeryTasks() {
+  const box = document.getElementById("heryTaskResult");
+  box.replaceChildren();
+
+  if (!heryTasks.length) {
+    box.textContent = "Belum ada tugas.";
+    return;
+  }
+
+  heryTasks.forEach((task, index) => {
+    const card = document.createElement("div");
+    card.style.cssText =
+      "background:#292929;padding:12px;margin:10px 0;border-radius:8px";
+
+    const title = document.createElement("h3");
+    title.textContent = task.title;
+
+    const info = document.createElement("p");
+    info.textContent =
+      "Prioritas: " + task.priority +
+      " | Tenggat: " + task.deadline;
+
+    const select = document.createElement("select");
+    ["Belum dikerjakan", "Proses", "Selesai"].forEach(status => {
+      const option = document.createElement("option");
+      option.value = status;
+      option.textContent = status;
+      select.appendChild(option);
+    });
+
+    select.value = task.status;
+    select.onchange = () => updateHeryTask(index, select.value);
+
+    const remove = document.createElement("button");
+    remove.textContent = "HAPUS";
+    remove.onclick = () => deleteHeryTask(index);
+
+    card.append(title, info, select, remove);
+    box.appendChild(card);
+  });
+}
+
+loadHeryTasks();
+</script>
 </body>
 </html>
