@@ -1871,5 +1871,212 @@ function showHeryCalendarDay(dateKey) {
 
 loadHeryCalendar();
 </script>
+  <!-- HERY AI CONTENT PERFORMANCE TRACKER PRO -->
+<section style="background:#171717;color:white;padding:20px;border-radius:12px;margin:20px 0">
+  <h2>📈 HERY AI CONTENT PERFORMANCE TRACKER PRO</h2>
+  <p>Pantau dan catat perkembangan penayangan video YouTube.</p>
+
+  <button onclick="loadHeryPerformance()"
+    style="padding:12px;background:#2563eb;color:white;border:0;border-radius:8px">
+    PERBARUI DATA YOUTUBE
+  </button>
+
+  <button onclick="saveHeryPerformanceSnapshot()"
+    style="padding:12px;background:#eab308;color:black;border:0;border-radius:8px;margin:6px 0">
+    SIMPAN CATATAN PERFORMA
+  </button>
+
+  <div id="heryPerformanceStatus" style="margin:12px 0">
+    Memuat data...
+  </div>
+
+  <div id="heryPerformanceSummary"></div>
+
+  <h3>🏆 Video dengan Views Tertinggi</h3>
+  <div id="heryPerformanceTop"></div>
+
+  <h3>📊 Riwayat Performa</h3>
+  <div id="heryPerformanceHistory"></div>
+</section>
+
+<script>
+let heryPerformanceVideos = [];
+let heryPerformanceSnapshots = [];
+
+async function loadHeryPerformance() {
+  const status = document.getElementById("heryPerformanceStatus");
+  status.textContent = "Memuat data YouTube...";
+
+  try {
+    const response = await fetch("/api/youtube/dashboard");
+    const data = await response.json();
+
+    if (!response.ok) {
+      throw new Error(data.error || "Gagal mengambil data YouTube");
+    }
+
+    heryPerformanceVideos = (data.videos || []).map(video => ({
+      title: video.title || video.snippet?.title || "Tanpa judul",
+      views: Number(video.viewCount ?? video.views ?? 0)
+    }));
+
+    renderHeryPerformance();
+    await loadHeryPerformanceHistory();
+
+    status.textContent =
+      "Data berhasil diperbarui. Video dianalisis: " +
+      heryPerformanceVideos.length;
+  } catch (error) {
+    status.textContent = "Gagal memuat data: " + error.message;
+  }
+}
+
+function renderHeryPerformance() {
+  const summary = document.getElementById("heryPerformanceSummary");
+  const top = document.getElementById("heryPerformanceTop");
+
+  summary.replaceChildren();
+  top.replaceChildren();
+
+  const totalViews = heryPerformanceVideos.reduce(
+    (sum, video) => sum + video.views, 0
+  );
+
+  const count = document.createElement("p");
+  count.textContent = "Jumlah video dianalisis: " +
+    heryPerformanceVideos.length;
+
+  const views = document.createElement("p");
+  views.textContent = "Total views dari daftar video: " +
+    totalViews.toLocaleString("id-ID");
+
+  summary.append(count, views);
+
+  const sorted = [...heryPerformanceVideos].sort(
+    (a, b) => b.views - a.views
+  );
+
+  if (!sorted.length) {
+    top.textContent = "Belum ada data video.";
+    return;
+  }
+
+  sorted.slice(0, 10).forEach((video, index) => {
+    const card = document.createElement("div");
+    card.style.cssText =
+      "background:#292929;padding:12px;margin:8px 0;border-radius:8px";
+
+    const title = document.createElement("strong");
+    title.textContent = (index + 1) + ". " + video.title;
+
+    const detail = document.createElement("p");
+    detail.textContent =
+      video.views.toLocaleString("id-ID") + " views";
+
+    card.append(title, detail);
+    top.appendChild(card);
+  });
+}
+
+async function saveHeryPerformanceSnapshot() {
+  if (!heryPerformanceVideos.length) {
+    alert("Perbarui data YouTube terlebih dahulu.");
+    return;
+  }
+
+  const snapshot = {
+    date: new Date().toISOString(),
+    totalViews: heryPerformanceVideos.reduce(
+      (sum, video) => sum + video.views, 0
+    ),
+    videoCount: heryPerformanceVideos.length,
+    videos: heryPerformanceVideos
+  };
+
+  try {
+    const response = await fetch("/api/content-performance", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ snapshot })
+    });
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      throw new Error(data.error || "Gagal menyimpan riwayat");
+    }
+
+    alert("Catatan performa berhasil disimpan!");
+    await loadHeryPerformanceHistory();
+  } catch (error) {
+    alert("Gagal menyimpan: " + error.message);
+  }
+}
+
+async function loadHeryPerformanceHistory() {
+  const box = document.getElementById("heryPerformanceHistory");
+
+  try {
+    const response = await fetch("/api/content-performance");
+    const data = await response.json();
+
+    if (!response.ok) {
+      throw new Error(data.error || "Gagal memuat riwayat");
+    }
+
+    heryPerformanceSnapshots = data.snapshots || [];
+    renderHeryPerformanceHistory();
+  } catch (error) {
+    box.textContent = "Gagal memuat riwayat: " + error.message;
+  }
+}
+
+function renderHeryPerformanceHistory() {
+  const box = document.getElementById("heryPerformanceHistory");
+  box.replaceChildren();
+
+  if (!heryPerformanceSnapshots.length) {
+    box.textContent = "Belum ada catatan performa.";
+    return;
+  }
+
+  heryPerformanceSnapshots.forEach(snapshot => {
+    const card = document.createElement("div");
+    card.style.cssText =
+      "background:#292929;padding:12px;margin:8px 0;border-radius:8px";
+
+    const date = document.createElement("strong");
+    date.textContent = new Date(snapshot.date).toLocaleString("id-ID");
+
+    const detail = document.createElement("p");
+    detail.textContent =
+      "Total views: " +
+      Number(snapshot.totalViews || 0).toLocaleString("id-ID") +
+      " | Video: " + Number(snapshot.videoCount || 0);
+
+    card.append(date, detail);
+    box.appendChild(card);
+  });
+
+  if (heryPerformanceSnapshots.length >= 2) {
+    const latest = heryPerformanceSnapshots[0];
+    const previous = heryPerformanceSnapshots[1];
+
+    const difference =
+      Number(latest.totalViews || 0) -
+      Number(previous.totalViews || 0);
+
+    const comparison = document.createElement("p");
+    comparison.textContent =
+      "Perubahan total views dibanding catatan sebelumnya: " +
+      (difference > 0 ? "+" : "") +
+      difference.toLocaleString("id-ID");
+
+    box.prepend(comparison);
+  }
+}
+
+loadHeryPerformance();
+</script>
 </body>
 </html>
