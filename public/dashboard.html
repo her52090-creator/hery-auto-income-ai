@@ -1559,5 +1559,160 @@ function renderHeryTasks() {
 
 loadHeryTasks();
 </script>
+  <!-- HERY AI TEAM WORKFLOW -->
+<section style="background:#171717;color:white;padding:20px;border-radius:12px;margin:20px 0">
+  <h2>👥 HERY AI TEAM WORKFLOW</h2>
+  <p>Atur tahapan produksi konten YouTube.</p>
+
+  <input id="workflowTitle" placeholder="Nama proyek"
+    style="width:100%;padding:10px;margin:6px 0;box-sizing:border-box">
+
+  <textarea id="workflowNotes" placeholder="Catatan proyek"
+    style="width:100%;padding:10px;margin:6px 0;box-sizing:border-box"></textarea>
+
+  <select id="workflowStage"
+    style="width:100%;padding:10px;margin:6px 0">
+    <option>Ide</option>
+    <option>Penulisan</option>
+    <option>Produksi</option>
+    <option>Editing</option>
+    <option>Siap Upload</option>
+    <option>Selesai</option>
+  </select>
+
+  <button onclick="addWorkflow()"
+    style="padding:12px;background:#eab308;color:black;border:0;border-radius:8px">
+    TAMBAH PROYEK
+  </button>
+
+  <div id="workflowResult" style="margin-top:15px"></div>
+</section>
+
+<script>
+let workflowItems = [];
+
+async function loadWorkflow() {
+  const box = document.getElementById("workflowResult");
+
+  try {
+    const response = await fetch("/api/team-workflow");
+    const data = await response.json();
+
+    if (!response.ok) throw new Error(data.error || "Gagal memuat proyek");
+
+    workflowItems = data.items || [];
+    renderWorkflow();
+  } catch (error) {
+    box.textContent = "Gagal memuat workflow: " + error.message;
+  }
+}
+
+async function saveWorkflow() {
+  const response = await fetch("/api/team-workflow", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ items: workflowItems })
+  });
+
+  const data = await response.json();
+
+  if (!response.ok) throw new Error(data.error || "Gagal menyimpan");
+}
+
+async function addWorkflow() {
+  const title = document.getElementById("workflowTitle").value.trim();
+  const notes = document.getElementById("workflowNotes").value.trim();
+  const stage = document.getElementById("workflowStage").value;
+
+  if (!title) {
+    alert("Isi nama proyek terlebih dahulu.");
+    return;
+  }
+
+  workflowItems.push({ title, notes, stage });
+
+  try {
+    await saveWorkflow();
+    document.getElementById("workflowTitle").value = "";
+    document.getElementById("workflowNotes").value = "";
+    renderWorkflow();
+    alert("Proyek berhasil disimpan!");
+  } catch (error) {
+    workflowItems.pop();
+    alert("Gagal menyimpan: " + error.message);
+  }
+}
+
+async function changeWorkflow(index, stage) {
+  const old = workflowItems[index].stage;
+  workflowItems[index].stage = stage;
+
+  try {
+    await saveWorkflow();
+    renderWorkflow();
+  } catch (error) {
+    workflowItems[index].stage = old;
+    renderWorkflow();
+    alert("Gagal memperbarui: " + error.message);
+  }
+}
+
+async function deleteWorkflow(index) {
+  const old = [...workflowItems];
+  workflowItems.splice(index, 1);
+
+  try {
+    await saveWorkflow();
+    renderWorkflow();
+  } catch (error) {
+    workflowItems = old;
+    renderWorkflow();
+    alert("Gagal menghapus: " + error.message);
+  }
+}
+
+function renderWorkflow() {
+  const box = document.getElementById("workflowResult");
+  box.replaceChildren();
+
+  if (!workflowItems.length) {
+    box.textContent = "Belum ada proyek workflow.";
+    return;
+  }
+
+  workflowItems.forEach((item, index) => {
+    const card = document.createElement("div");
+    card.style.cssText =
+      "background:#292929;padding:12px;margin:10px 0;border-radius:8px";
+
+    const title = document.createElement("h3");
+    title.textContent = item.title;
+
+    const notes = document.createElement("p");
+    notes.textContent = item.notes || "Tidak ada catatan.";
+
+    const select = document.createElement("select");
+    ["Ide", "Penulisan", "Produksi", "Editing", "Siap Upload", "Selesai"]
+      .forEach(stage => {
+        const option = document.createElement("option");
+        option.value = stage;
+        option.textContent = stage;
+        select.appendChild(option);
+      });
+
+    select.value = item.stage;
+    select.onchange = () => changeWorkflow(index, select.value);
+
+    const remove = document.createElement("button");
+    remove.textContent = "HAPUS";
+    remove.onclick = () => deleteWorkflow(index);
+
+    card.append(title, notes, select, remove);
+    box.appendChild(card);
+  });
+}
+
+loadWorkflow();
+</script>
 </body>
 </html>
