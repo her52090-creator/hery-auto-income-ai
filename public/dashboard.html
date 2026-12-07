@@ -2059,6 +2059,49 @@ function renderHeryPerformanceHistory() {
     box.appendChild(card);
   });
 
+  
+  // HERY AI PERFORMANCE CHART
+  const chartTitle = document.createElement("h3");
+  chartTitle.textContent = "GRAFIK PERKEMBANGAN VIEWS";
+  box.appendChild(chartTitle);
+
+  const chartData = heryPerformanceSnapshots
+    .slice(0, 10)
+    .reverse();
+
+  const chart = document.createElement("div");
+  chart.style.cssText =
+    "display:flex;align-items:flex-end;gap:8px;height:190px;padding:12px;background:#292929;border-radius:8px;overflow-x:auto";
+
+  const maxViews = Math.max(
+    1,
+    ...chartData.map(item => Number(item.totalViews || 0))
+  );
+
+  chartData.forEach((item, index) => {
+    const column = document.createElement("div");
+    column.style.cssText =
+      "min-width:48px;flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:5px";
+
+    const value = document.createElement("small");
+    value.textContent =
+      Number(item.totalViews || 0).toLocaleString("id-ID");
+
+    const bar = document.createElement("div");
+    bar.style.cssText =
+      "width:28px;background:#20b879;border-radius:5px 5px 0 0;min-height:3px;height:" +
+      Math.max(3, (Number(item.totalViews || 0) / maxViews) * 120) +
+      "px";
+
+    const label = document.createElement("small");
+    label.textContent = "Catatan " + (index + 1);
+
+    column.append(value, bar, label);
+    chart.appendChild(column);
+  });
+
+  box.appendChild(chart);
+
   if (heryPerformanceSnapshots.length >= 2) {
     const latest = heryPerformanceSnapshots[0];
     const previous = heryPerformanceSnapshots[1];
