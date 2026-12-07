@@ -1170,7 +1170,7 @@ if (
             status: "draft",
             channel: channelName,
             title: safeTitle,
-            description: safeTitle + "\\n\\nIkuti channel untuk konten musik dan hiburan terbaru.\\n\\n#HeryMusical #MusikViral #MusikIndonesia",
+            description: safeTitle + "\n\nIkuti channel untuk konten musik dan hiburan terbaru.\n\n#HeryMusical #MusikViral #MusikIndonesia",
             hashtags: ["#HeryMusical", "#MusikViral", "#MusikIndonesia", "#MusikTerbaru"],
             tags: ["Hery Musical", "musik viral", "musik terbaru", "DJ remix", "musik Indonesia"],
             videoIdea: "Buat konsep baru yang mengambil pelajaran dari performa video: " + sourceTitle + ". Gunakan aransemen, visual, dan narasi orisinal; jangan menyalin karya lain.",
