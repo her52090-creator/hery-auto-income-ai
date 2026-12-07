@@ -1894,6 +1894,8 @@ loadHeryCalendar();
 
   <h3>🏆 Video dengan Views Tertinggi</h3>
   <div id="heryPerformanceTop"></div>
+  <h3>🧠 HERY AI SMART INSIGHT</h3>
+<div id="herySmartInsight"></div>
 
   <h3>📊 Riwayat Performa</h3>
   <div id="heryPerformanceHistory"></div>
@@ -1929,6 +1931,49 @@ async function loadHeryPerformance() {
   } catch (error) {
     status.textContent = "Gagal memuat data: " + error.message;
   }
+}
+
+function renderHerySmartInsight() {
+  const box = document.getElementById("herySmartInsight");
+  box.replaceChildren();
+
+  const sorted = [...heryPerformanceVideos].sort(
+    (a, b) => b.views - a.views
+  );
+
+  if (!sorted.length) {
+    box.textContent = "Belum ada data untuk dianalisis.";
+    return;
+  }
+
+  const totalViews = sorted.reduce(
+    (sum, video) => sum + video.views, 0
+  );
+
+  const average = totalViews / sorted.length;
+  const highest = sorted[0];
+  const lowest = sorted[sorted.length - 1];
+
+  const insights = [
+    "🏆 Views tertinggi: " + highest.title +
+      " (" + highest.views.toLocaleString("id-ID") + " views)",
+
+    "📉 Views terendah: " + lowest.title +
+      " (" + lowest.views.toLocaleString("id-ID") + " views)",
+
+    "📊 Rata-rata views per video: " +
+      Math.round(average).toLocaleString("id-ID"),
+
+    "💡 Rekomendasi: pelajari tema, judul, dan gaya video dengan views tertinggi untuk inspirasi konten berikutnya."
+  ];
+
+  insights.forEach(message => {
+    const item = document.createElement("p");
+    item.textContent = message;
+    item.style.cssText =
+      "background:#292929;padding:12px;margin:8px 0;border-radius:8px";
+    box.appendChild(item);
+  });
 }
 
 function renderHeryPerformance() {
