@@ -113,6 +113,154 @@ a{color:#38bdf8}
   });
 }
 
+
+async function heryAutoPilotLog(env, level, message, details = {}) {
+  const key = "hery_auto_pilot_logs";
+  let logs = [];
+  try { logs = JSON.parse(await env.HERY_KV.get(key) || "[]"); } catch {}
+  logs.unshift({ id: randomHex(8), at: new Date().toISOString(), level, message, details });
+  await env.HERY_KV.put(key, JSON.stringify(logs.slice(0, 200)));
+}
+
+async function runHeryAutoPilot(env, runAt = new Date()) {
+  if (!env.HERY_KV || !env.TOKEN_ENCRYPTION_KEY) {
+    throw new Error("Binding HERY_KV atau TOKEN_ENCRYPTION_KEY belum tersedia.");
+  }
+
+  const local = new Date(runAt.toLocaleString("en-US", { timeZone: "Asia/Jakarta" }));
+  const hour = local.getHours();
+  if (hour < 7 || hour > 20) {
+    return { skipped: true, reason: "Di luar jadwal 07.00-20.00 WIB." };
+  }
+
+  const hourKey = new Intl.DateTimeFormat("sv-SE", {
+    timeZone: "Asia/Jakarta", year: "numeric", month: "2-digit",
+    day: "2-digit", hour: "2-digit"
+  }).format(runAt);
+  const lockKey = "hery_auto_pilot_run:" + hourKey;
+  if (await env.HERY_KV.get(lockKey)) {
+    return { skipped: true, reason: "Analisis pada jam ini sudah dijalankan." };
+  }
+
+  const stored = await env.HERY_KV.get("youtube_connection");
+  if (!stored) throw new Error("Akun YouTube belum terhubung.");
+  const record = await decryptData(stored, env.TOKEN_ENCRYPTION_KEY);
+  if (!record.tokens?.access_token) throw new Error("Token YouTube tidak tersedia.");
+
+  let accessToken = record.tokens.access_token;
+  const api = (url) => fetch(url, {
+    headers: { Authorization: "Bearer " + accessToken }
+  });
+
+  let channelResponse = await api(
+    "https://www.googleapis.com/youtube/v3/channels?part=snippet,statistics,contentDetails&mine=true"
+  );
+
+  if (channelResponse.status === 401 && record.tokens.refresh_token) {
+    const refreshResponse = await fetch("https://oauth2.googleapis.com/token", {
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body: new URLSearchParams({
+        client_id: env.GOOGLE_CLIENT_ID,
+        client_secret: env.GOOGLE_CLIENT_SECRET,
+        refresh_token: record.tokens.refresh_token,
+        grant_type: "refresh_token"
+      })
+    });
+    const refreshed = await refreshResponse.json();
+    if (!refreshResponse.ok || !refreshed.access_token) {
+      throw new Error("Pembaruan token Google gagal: " + (refreshed.error || "unknown"));
+    }
+    record.tokens = { ...record.tokens, ...refreshed, refresh_token: record.tokens.refresh_token };
+    accessToken = record.tokens.access_token;
+    await env.HERY_KV.put("youtube_connection",
+      await encryptData(record, env.TOKEN_ENCRYPTION_KEY));
+    channelResponse = await api(
+      "https://www.googleapis.com/youtube/v3/channels?part=snippet,statistics,contentDetails&mine=true"
+    );
+  }
+
+  const channelData = await channelResponse.json();
+  if (!channelResponse.ok) {
+    throw new Error(channelData.error?.message || "Gagal membaca channel YouTube.");
+  }
+  const channel = channelData.items?.[0];
+  if (!channel) throw new Error("Channel YouTube tidak ditemukan.");
+
+  const playlistId = channel.contentDetails?.relatedPlaylists?.uploads;
+  let videos = [];
+  if (playlistId) {
+    const playlistResponse = await api(
+      "https://www.googleapis.com/youtube/v3/playlistItems?" +
+      new URLSearchParams({ part: "snippet,contentDetails", playlistId, maxResults: "50" })
+    );
+    const playlistData = await playlistResponse.json();
+    if (!playlistResponse.ok) {
+      throw new Error(playlistData.error?.message || "Gagal membaca daftar video.");
+    }
+    const ids = (playlistData.items || []).map(x => x.contentDetails?.videoId).filter(Boolean);
+    if (ids.length) {
+      const videoResponse = await api(
+        "https://www.googleapis.com/youtube/v3/videos?" +
+        new URLSearchParams({ part: "snippet,statistics", id: ids.join(",") })
+      );
+      const videoData = await videoResponse.json();
+      if (!videoResponse.ok) {
+        throw new Error(videoData.error?.message || "Gagal membaca statistik video.");
+      }
+      videos = (videoData.items || []).map(v => ({
+        id: v.id,
+        title: v.snippet?.title || "Tanpa judul",
+        publishedAt: v.snippet?.publishedAt || "",
+        views: Number(v.statistics?.viewCount || 0),
+        likes: Number(v.statistics?.likeCount || 0),
+        comments: Number(v.statistics?.commentCount || 0)
+      }));
+    }
+  }
+
+  const sorted = [...videos].sort((a, b) => b.views - a.views);
+  const totalViews = videos.reduce((sum, v) => sum + v.views, 0);
+  const averageViews = videos.length ? Math.round(totalViews / videos.length) : 0;
+  const best = sorted[0] || null;
+  const low = sorted[sorted.length - 1] || null;
+  const strategy = best
+    ? [
+        "Pelajari tema dan format video dengan performa tertinggi: " + best.title,
+        "Buat 2-3 variasi ide baru dari tema tersebut; jangan menyalin video secara persis.",
+        "Uji beberapa pilihan judul dan thumbnail, lalu bandingkan hasilnya pada analisis berikutnya."
+      ]
+    : ["Belum ada video yang dapat dianalisis. Unggah video terlebih dahulu, lalu jalankan analisis lagi."];
+
+  const analysis = {
+    id: "ap-" + Date.now() + "-" + randomHex(4),
+    createdAt: new Date().toISOString(),
+    status: "pending",
+    channel: channel.snippet?.title || "",
+    metrics: {
+      subscribers: Number(channel.statistics?.subscriberCount || 0),
+      channelViews: Number(channel.statistics?.viewCount || 0),
+      videoCount: Number(channel.statistics?.videoCount || 0),
+      analyzedVideos: videos.length,
+      analyzedVideoViews: totalViews,
+      averageViews
+    },
+    topVideo: best,
+    lowestVideo: low,
+    strategy,
+    note: "Analisis berbasis data video terbaru yang tersedia melalui YouTube Data API. Rekomendasi bukan jaminan viral atau pendapatan."
+  };
+
+  const approvals = JSON.parse(await env.HERY_KV.get("hery_auto_pilot_approvals") || "[]");
+  approvals.unshift(analysis);
+  await env.HERY_KV.put("hery_auto_pilot_approvals", JSON.stringify(approvals.slice(0, 100)));
+  await env.HERY_KV.put(lockKey, "done", { expirationTtl: 60 * 60 * 30 });
+  await heryAutoPilotLog(env, "success", "Analisis YouTube selesai; menunggu persetujuan.", {
+    analysisId: analysis.id, videos: videos.length, averageViews
+  });
+  return { success: true, analysis };
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
@@ -958,6 +1106,79 @@ if (
       return Response.json({ success: true });
     }
 
+
+    // HERY AI AUTO PILOT: approval queue, logs, and manual analysis
+    if (path.startsWith("/api/auto-pilot/")) {
+      const sid = await getSession(request, env);
+      if (!sid) return Response.json({ error: "Login diperlukan" }, { status: 401 });
+
+      if (path === "/api/auto-pilot/status" && method === "GET") {
+        const approvals = JSON.parse(await env.HERY_KV.get("hery_auto_pilot_approvals") || "[]");
+        const logs = JSON.parse(await env.HERY_KV.get("hery_auto_pilot_logs") || "[]");
+        return Response.json({
+          success: true,
+          schedule: "Setiap jam 07.00-20.00 WIB",
+          pending: approvals.filter(x => x.status === "pending").length,
+          approved: approvals.filter(x => x.status === "approved").length,
+          rejected: approvals.filter(x => x.status === "rejected").length,
+          lastLog: logs[0] || null
+        });
+      }
+
+      if (path === "/api/auto-pilot/approvals" && method === "GET") {
+        const approvals = JSON.parse(await env.HERY_KV.get("hery_auto_pilot_approvals") || "[]");
+        return Response.json({ success: true, approvals });
+      }
+
+      if (path === "/api/auto-pilot/logs" && method === "GET") {
+        const logs = JSON.parse(await env.HERY_KV.get("hery_auto_pilot_logs") || "[]");
+        return Response.json({ success: true, logs });
+      }
+
+      if (path === "/api/auto-pilot/run" && method === "POST") {
+        try {
+          const result = await runHeryAutoPilot(env, new Date());
+          return Response.json(result);
+        } catch (error) {
+          await heryAutoPilotLog(env, "error", "Analisis manual gagal.", { error: error.message });
+          return Response.json({ error: error.message }, { status: 502 });
+        }
+      }
+
+      if (path === "/api/auto-pilot/approval" && method === "POST") {
+        const body = await request.json();
+        const id = String(body.id || "");
+        const decision = String(body.decision || "");
+        if (!id || !["approved", "rejected"].includes(decision)) {
+          return Response.json({ error: "ID atau keputusan tidak valid." }, { status: 400 });
+        }
+        const approvals = JSON.parse(await env.HERY_KV.get("hery_auto_pilot_approvals") || "[]");
+        const item = approvals.find(x => x.id === id);
+        if (!item) return Response.json({ error: "Rekomendasi tidak ditemukan." }, { status: 404 });
+        if (item.status !== "pending") {
+          return Response.json({ error: "Rekomendasi sudah diputuskan." }, { status: 409 });
+        }
+        item.status = decision;
+        item.decidedAt = new Date().toISOString();
+        await env.HERY_KV.put("hery_auto_pilot_approvals", JSON.stringify(approvals));
+        await heryAutoPilotLog(env, "info", "Rekomendasi " + decision + " oleh pengelola.", { analysisId: id });
+        return Response.json({ success: true, approval: item });
+      }
+      return Response.json({ error: "Endpoint Auto Pilot tidak ditemukan." }, { status: 404 });
+    }
+
     return env.ASSETS.fetch(request);
+  },
+
+  async scheduled(controller, env, ctx) {
+    ctx.waitUntil((async () => {
+      try {
+        await runHeryAutoPilot(env, new Date(controller.scheduledTime));
+      } catch (error) {
+        await heryAutoPilotLog(env, "error", "Jadwal analisis otomatis gagal.", {
+          error: error.message
+        });
+      }
+    })());
   }
 };
