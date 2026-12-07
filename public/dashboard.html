@@ -1258,5 +1258,150 @@ function downloadHeryAnalytics() {
   URL.revokeObjectURL(url);
 }
 </script>
+  <section style="background:#171717;color:white;padding:20px;border-radius:12px;margin:20px 0">
+  <h2>🎯 HERY AI GOAL TRACKER</h2>
+  <p>Atur dan pantau target perkembangan channel.</p>
+
+  <label>Target jumlah video</label>
+  <input id="goalVideos" type="number" min="1" placeholder="Contoh: 100"
+    style="width:100%;padding:10px;margin:6px 0;box-sizing:border-box">
+
+  <label>Target total views</label>
+  <input id="goalViews" type="number" min="1" placeholder="Contoh: 100000"
+    style="width:100%;padding:10px;margin:6px 0;box-sizing:border-box">
+
+  <label>Target subscriber</label>
+  <input id="goalSubscribers" type="number" min="1" placeholder="Contoh: 1000"
+    style="width:100%;padding:10px;margin:6px 0;box-sizing:border-box">
+
+  <button onclick="saveHeryGoals()"
+    style="padding:12px;background:#eab308;color:black;border:0;border-radius:8px">
+    SIMPAN TARGET
+  </button>
+
+  <button onclick="loadHeryGoals()"
+    style="padding:12px;background:#22c55e;color:black;border:0;border-radius:8px">
+    PERBARUI PROGRES
+  </button>
+
+  <div id="heryGoalResult" style="margin-top:15px"></div>
+</section>
+
+<script>
+let heryGoalSettings = {
+  videos: 100,
+  views: 100000,
+  subscribers: 1000
+};
+
+async function saveHeryGoals() {
+  const videos = Number(document.getElementById("goalVideos").value);
+  const views = Number(document.getElementById("goalViews").value);
+  const subscribers = Number(document.getElementById("goalSubscribers").value);
+
+  if (![videos, views, subscribers].every(value =>
+    Number.isSafeInteger(value) && value > 0
+  )) {
+    alert("Isi semua target dengan angka lebih dari nol.");
+    return;
+  }
+
+  heryGoalSettings = { videos, views, subscribers };
+
+  try {
+    const response = await fetch("/api/goal-settings", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(heryGoalSettings)
+    });
+
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.error || "Gagal menyimpan target");
+
+    alert("Target berhasil disimpan!");
+    loadHeryGoals();
+  } catch (error) {
+    alert("Gagal menyimpan target: " + error.message);
+  }
+}
+
+async function loadHeryGoals() {
+  const box = document.getElementById("heryGoalResult");
+  box.textContent = "Memuat progres...";
+
+  try {
+    const [goalResponse, statsResponse] = await Promise.all([
+      fetch("/api/goal-settings"),
+      fetch("/api/youtube/dashboard")
+    ]);
+
+    if (!goalResponse.ok || !statsResponse.ok) {
+      throw new Error("Gagal mengambil data target atau YouTube");
+    }
+
+    const goalData = await goalResponse.json();
+    const stats = await statsResponse.json();
+
+    heryGoalSettings = goalData.goals || heryGoalSettings;
+
+    const videos = stats.videos || [];
+    const currentVideos = Number(stats.videoCount ?? videos.length);
+    const currentViews = Number(stats.viewCount ?? stats.totalViews ?? 0);
+    const currentSubscribers = Number(stats.subscriberCount ?? 0);
+
+    const goals = [
+      ["Jumlah video", currentVideos, heryGoalSettings.videos],
+      ["Total views", currentViews, heryGoalSettings.views],
+      ["Subscriber", currentSubscribers, heryGoalSettings.subscribers]
+    ];
+
+    box.replaceChildren();
+
+    goals.forEach(([name, current, target]) => {
+      const percent = Math.min(100, Math.round(current / target * 100));
+
+      const item = document.createElement("div");
+      item.style.cssText =
+        "background:#292929;padding:12px;border-radius:8px;margin:10px 0";
+
+      const title = document.createElement("p");
+      title.textContent = name + ": " +
+        Number(current).toLocaleString("id-ID") + " / " +
+        Number(target).toLocaleString("id-ID");
+
+      const bar = document.createElement("div");
+      bar.style.cssText =
+        "height:12px;background:#555;border-radius:8px;overflow:hidden";
+
+      const fill = document.createElement("div");
+      fill.style.cssText =
+        "height:12px;width:" + percent +
+        "%;background:#22c55e;border-radius:8px";
+
+      const label = document.createElement("p");
+      label.textContent = percent + "% tercapai";
+
+      bar.appendChild(fill);
+      item.append(title, bar, label);
+      box.appendChild(item);
+    });
+
+    const note = document.createElement("small");
+    note.textContent =
+      "Progres menggunakan data statistik yang tersedia dari API YouTube. Pastikan angka yang ditampilkan sesuai data channel.";
+    box.appendChild(note);
+
+    document.getElementById("goalVideos").value = heryGoalSettings.videos;
+    document.getElementById("goalViews").value = heryGoalSettings.views;
+    document.getElementById("goalSubscribers").value =
+      heryGoalSettings.subscribers;
+
+  } catch (error) {
+    box.textContent = "Gagal memuat progres: " + error.message;
+  }
+}
+
+loadHeryGoals();
+</script>
 </body>
 </html>
