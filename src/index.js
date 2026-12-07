@@ -407,6 +407,61 @@ if (
     }, { status: 500 });
   }
 }
+  // HERY AI TEAM WORKFLOW STORAGE
+if (
+  path === "/api/team-workflow" &&
+  (method === "GET" || method === "POST")
+) {
+  try {
+    const sid = await getSession(request, env);
+
+    if (!sid) {
+      return Response.json(
+        { error: "Login diperlukan" },
+        { status: 401 }
+      );
+    }
+
+    if (method === "GET") {
+      const stored = await env.HERY_KV.get("team_workflow");
+      const items = stored ? JSON.parse(stored) : [];
+
+      return Response.json({ success: true, items });
+    }
+
+    const body = await request.json();
+
+    if (!Array.isArray(body.items) || body.items.length > 200) {
+      return Response.json(
+        { error: "Data workflow tidak valid" },
+        { status: 400 }
+      );
+    }
+
+    const items = body.items.map(item => ({
+      title: String(item.title || "").slice(0, 200),
+      notes: String(item.notes || "").slice(0, 2000),
+      stage: String(item.stage || "Ide").slice(0, 50)
+    }));
+
+    await env.HERY_KV.put(
+      "team_workflow",
+      JSON.stringify(items)
+    );
+
+    return Response.json({
+      success: true,
+      message: "Workflow berhasil disimpan",
+      count: items.length
+    });
+
+  } catch (error) {
+    return Response.json({
+      error: "Penyimpanan workflow gagal",
+      details: error.message
+    }, { status: 500 });
+  }
+}
     // HERY AI GOAL TRACKER STORAGE
 if (
   path === "/api/goal-settings" &&
