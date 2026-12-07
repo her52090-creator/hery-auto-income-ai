@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>HERY AI AUTO PILOT</title>
+<style>
+*{box-sizing:border-box}body{margin:0;padding:18px;background:#0f172a;color:#e5e7eb;font-family:Arial,sans-serif}
+main{max-width:900px;margin:auto}h1{margin-bottom:5px}.muted{color:#94a3b8}
+.panel{background:#1e293b;border:1px solid #334155;border-radius:12px;padding:16px;margin:14px 0}
+button{border:0;border-radius:8px;padding:11px 14px;margin:5px 5px 5px 0;background:#0284c7;color:white;font-weight:bold;cursor:pointer}
+button.secondary{background:#475569}button.approve{background:#15803d}button.reject{background:#b91c1c}
+.item{background:#0f172a;border:1px solid #334155;padding:13px;border-radius:9px;margin:10px 0}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;color:#cbd5e1}
+.status{display:flex;gap:12px;flex-wrap:wrap}.status span{background:#0f172a;padding:10px;border-radius:8px}
+</style>
+</head>
+<body><main>
+<h1>🤖 HERY AI AUTO PILOT V3</h1>
+<p class="muted">Analisis YouTube otomatis setiap jam, 07.00–20.00 WIB. Semua rekomendasi menunggu persetujuan pengelola.</p>
+<div class="panel">
+<h2>Status Mesin</h2><div id="status" class="status">Memuat status...</div>
+<button onclick="loadAll()">PERBARUI</button>
+<button class="secondary" onclick="runNow()">JALANKAN ANALISIS SEKARANG</button>
+<p id="message" class="muted"></p>
+</div>
+<div class="panel"><h2>📥 Approval Center</h2><p class="muted">Setujui atau tolak rekomendasi. Persetujuan tidak otomatis mengunggah video.</p><div id="approvals">Memuat...</div></div>
+<div class="panel"><h2>📋 Automation Log</h2><div id="logs">Memuat...</div></div>
+<p><a href="/dashboard.html" style="color:#38bdf8">← Kembali ke Dashboard</a></p>
+</main>
+<script>
+async function api(path, options={}) {
+ const r=await fetch(path,{...options,headers:{"Content-Type":"application/json",...(options.headers||{})}});
+ const d=await r.json();
+ if(!r.ok) throw new Error(d.error||"Permintaan gagal ("+r.status+")");
+ return d;
+}
+function el(tag, text, parent){const n=document.createElement(tag);n.textContent=text;parent.appendChild(n);return n;}
+async function loadAll(){
+ const msg=document.getElementById("message");msg.textContent="Memuat data...";
+ try{
+  const [s,a,l]=await Promise.all([api("/api/auto-pilot/status"),api("/api/auto-pilot/approvals"),api("/api/auto-pilot/logs")]);
+  const box=document.getElementById("status");box.replaceChildren();
+  ["Jadwal: "+s.schedule,"Menunggu: "+s.pending,"Disetujui: "+s.approved,"Ditolak: "+s.rejected].forEach(x=>el("span",x,box));
+  renderApprovals(a.approvals||[]);renderLogs(l.logs||[]);msg.textContent="Data berhasil diperbarui.";
+ }catch(e){msg.textContent="Gagal memuat: "+e.message;}
+}
+function renderApprovals(items){
+ const box=document.getElementById("approvals");box.replaceChildren();
+ if(!items.length){el("p","Belum ada hasil analisis.",box);return;}
+ items.forEach(x=>{
+  const card=el("div","",box);card.className="item";
+  el("strong",(x.channel||"Channel YouTube")+" • "+new Date(x.createdAt).toLocaleString("id-ID"),card);
+  el("p","Status: "+x.status,card);
+  el("p","Subscriber: "+(x.metrics?.subscribers||0).toLocaleString("id-ID")+" | Video dianalisis: "+(x.metrics?.analyzedVideos||0)+" | Rata-rata views: "+(x.metrics?.averageViews||0).toLocaleString("id-ID"),card);
+  if(x.topVideo)el("p","Video teratas: "+x.topVideo.title+" ("+x.topVideo.views.toLocaleString("id-ID")+" views)",card);
+  const list=el("ol","",card);(x.strategy||[]).forEach(t=>el("li",t,list));
+  el("small",x.note||"",card);
+  if(x.status==="pending"){
+   const yes=el("button","SETUJUI REKOMENDASI",card);yes.className="approve";yes.onclick=()=>decide(x.id,"approved");
+   const no=el("button","TOLAK",card);no.className="reject";no.onclick=()=>decide(x.id,"rejected");
+  }
+ });
+}
+async function decide(id,decision){
+ try{await api("/api/auto-pilot/approval",{method:"POST",body:JSON.stringify({id,decision})});await loadAll();}
+ catch(e){document.getElementById("message").textContent=e.message;}
+}
+function renderLogs(items){
+ const box=document.getElementById("logs");box.replaceChildren();
+ if(!items.length){el("p","Belum ada catatan aktivitas.",box);return;}
+ items.slice(0,40).forEach(x=>{const card=el("div","",box);card.className="item";el("strong",new Date(x.at).toLocaleString("id-ID")+" • "+x.level,card);el("p",x.message,card);if(x.details)el("pre",JSON.stringify(x.details,null,2),card);});
+}
+async function runNow(){
+ const msg=document.getElementById("message");msg.textContent="Menjalankan analisis...";
+ try{const r=await api("/api/auto-pilot/run",{method:"POST"});msg.textContent=r.skipped?r.reason:"Analisis selesai. Rekomendasi masuk ke Approval Center.";await loadAll();}
+ catch(e){msg.textContent="Analisis gagal: "+e.message;}
+}
+loadAll();
+</script></body></html>
