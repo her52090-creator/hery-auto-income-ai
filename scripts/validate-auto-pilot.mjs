@@ -30,6 +30,8 @@ assert.ok(worker.includes("drafts.find(d => d.sourceAnalysisId === id)"),
   "An approved analysis must not create duplicate content drafts");
 assert.ok(dashboard.includes("BUAT PAKET DRAF KONTEN"),
   "Approved recommendations must expose the content draft action");
+assert.ok(dashboard.includes("Paket draf untuk rekomendasi ini sudah tersedia"),
+  "Dashboard must explain when an existing draft is reused");
 assert.ok(worker.includes('if (!sid) return Response.json({ error: "Login diperlukan" }'),
   "Auto Pilot API must require an authenticated session");
 assert.ok(worker.includes('env.AI.run("@cf/meta/llama-3.1-8b-instruct"'),
