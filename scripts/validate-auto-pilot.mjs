@@ -22,6 +22,8 @@ for (const route of requiredWorkerRoutes) {
 
 assert.match(config, /"ai"\s*:\s*\{\s*"binding"\s*:\s*"AI"\s*\}/,
   "Cloudflare Workers AI binding must be configured");
+assert.match(config, /"binding"\s*:\s*"HERY_KV"\s*,\s*"id"\s*:\s*"[a-f0-9]{32}"/,
+  "Existing HERY_KV namespace must be declared for deployment");
 assert.match(config, /"crons"\s*:\s*\[\s*"0 0-13 \* \* \*"\s*\]/,
   "Cron must run hourly from 07:00 through 20:00 WIB");
 assert.ok(worker.includes('if (item.status !== "approved")'),
