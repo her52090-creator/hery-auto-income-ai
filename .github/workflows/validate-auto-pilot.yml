@@ -14,5 +14,7 @@ jobs:
           node-version: 20
       - name: Check Worker JavaScript syntax
         run: node --check src/index.js
+      - name: Run Auto Pilot safety and configuration checks
+        run: node scripts/validate-auto-pilot.mjs
       - name: Validate Wrangler configuration and Worker bundle
         run: npx --yes wrangler@4 deploy --dry-run
