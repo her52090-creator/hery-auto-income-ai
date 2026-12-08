@@ -26,6 +26,10 @@ assert.match(config, /"crons"\s*:\s*\[\s*"0 0-13 \* \* \*"\s*\]/,
   "Cron must run hourly from 07:00 through 20:00 WIB");
 assert.ok(worker.includes('if (item.status !== "approved")'),
   "Content drafts must require an approved recommendation");
+assert.ok(worker.includes("drafts.find(d => d.sourceAnalysisId === id)"),
+  "An approved analysis must not create duplicate content drafts");
+assert.ok(dashboard.includes("BUAT PAKET DRAF KONTEN"),
+  "Approved recommendations must expose the content draft action");
 assert.ok(worker.includes('if (!sid) return Response.json({ error: "Login diperlukan" }'),
   "Auto Pilot API must require an authenticated session");
 assert.ok(worker.includes('env.AI.run("@cf/meta/llama-3.1-8b-instruct"'),
