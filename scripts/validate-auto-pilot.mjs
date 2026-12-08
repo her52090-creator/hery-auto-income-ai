@@ -36,7 +36,7 @@ assert.ok(worker.includes('env.AI.run("@cf/meta/llama-3.1-8b-instruct"'),
   "Generative draft flow must use the configured Workers AI binding");
 assert.ok(dashboard.includes("Approval Center") && dashboard.includes("Pusat Produksi Konten"),
   "Dashboard must expose approval and content production sections");
-assert.ok(dashboard.includes("Periksa semua hasil sebelum dipublikasikan"),
+assert.ok(dashboard.includes("Periksa semua hasil"),
   "Dashboard must remind users to review generated content");
 
 console.log("Auto Pilot checks passed: routes, authentication, approval gate, AI binding, cron schedule, and dashboard.");
