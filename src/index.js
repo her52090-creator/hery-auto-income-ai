@@ -1160,6 +1160,12 @@ if (
             return Response.json({ error: "Setujui rekomendasi terlebih dahulu sebelum membuat draf." }, { status: 409 });
           }
 
+          const drafts = JSON.parse(await env.HERY_KV.get("hery_auto_pilot_content_drafts") || "[]");
+          const existingDraft = drafts.find(d => d.sourceAnalysisId === id);
+          if (existingDraft) {
+            return Response.json({ success: true, draft: existingDraft, alreadyExists: true });
+          }
+
           const sourceTitle = String(item.topVideo?.title || "Konten baru untuk channel").slice(0, 300);
           const channelName = String(item.channel || "Hery Musical").slice(0, 100);
           const metrics = item.metrics || {};
@@ -1248,7 +1254,6 @@ if (
               ? "Draf dibantu AI generatif. Tetap periksa fakta, hak cipta, dan kualitas sebelum digunakan."
               : "Draf cadangan berbasis template; periksa fakta, hak cipta, dan kualitas sebelum digunakan."
           };
-          const drafts = JSON.parse(await env.HERY_KV.get("hery_auto_pilot_content_drafts") || "[]");
           drafts.unshift(draft);
           await env.HERY_KV.put("hery_auto_pilot_content_drafts", JSON.stringify(drafts.slice(0, 100)));
           await heryAutoPilotLog(env, "success", "Paket draf konten berhasil dibuat.", { draftId: draft.id, sourceAnalysisId: id, generationMode });
