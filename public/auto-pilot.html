@@ -61,6 +61,9 @@ function renderApprovals(items){
   if(x.status==="pending"){
    const yes=el("button","SETUJUI REKOMENDASI",card);yes.className="approve";yes.onclick=()=>decide(x.id,"approved");
    const no=el("button","TOLAK",card);no.className="reject";no.onclick=()=>decide(x.id,"rejected");
+  } else if(x.status==="approved"){
+   const make=el("button","BUAT PAKET DRAF KONTEN",card);
+   make.onclick=()=>makeDraft(x.id);
   }
  });
 }
