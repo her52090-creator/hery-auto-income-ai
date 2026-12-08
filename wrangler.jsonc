@@ -6,6 +6,9 @@
   "compatibility_date": "2026-12-05",
   "compatibility_flags": ["nodejs_compat"],
   "ai": { "binding": "AI" },
+  "kv_namespaces": [
+    { "binding": "HERY_KV", "id": "c226f137cf834b329488c17f7b01f298" }
+  ],
   "triggers": {
     "crons": ["0 0-13 * * *"]
   },
