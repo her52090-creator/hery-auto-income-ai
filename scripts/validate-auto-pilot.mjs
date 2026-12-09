@@ -36,7 +36,7 @@ assert.ok(dashboard.includes("Paket draf untuk rekomendasi ini sudah tersedia"),
   "Dashboard must explain when an existing draft is reused");
 assert.ok(worker.includes('if (!sid) return Response.json({ error: "Login diperlukan" }'),
   "Auto Pilot API must require an authenticated session");
-assert.ok(worker.includes('env.AI.run("@cf/meta/llama-3.1-8b-instruct"'),
+assert.ok(worker.includes('env.AI.run("@cf/google/gemma-4-26b-a4b-it"'),
   "Generative draft flow must use the configured Workers AI binding");
 assert.ok(dashboard.includes("Approval Center") && dashboard.includes("Pusat Produksi Konten"),
   "Dashboard must expose approval and content production sections");
