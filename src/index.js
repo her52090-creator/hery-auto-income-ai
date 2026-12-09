@@ -1133,7 +1133,7 @@ if (
         if (engineUrl.protocol !== "https:" || engineUrl.username || engineUrl.password) {
           throw new Error("URL harus HTTPS dan tidak boleh menyimpan username/password.");
         }
-        engineUrl.pathname = engineUrl.pathname.replace(/\\/$/, "") + "/system_stats";
+        engineUrl.pathname = (engineUrl.pathname.endsWith("/") ? engineUrl.pathname.slice(0, -1) : engineUrl.pathname) + "/system_stats";
         engineUrl.search = "";
         engineUrl.hash = "";
       } catch (error) {
