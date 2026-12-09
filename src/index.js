@@ -194,16 +194,30 @@ async function runHeryAutoPilot(env, runAt = new Date()) {
   const playlistId = channel.contentDetails?.relatedPlaylists?.uploads;
   let videos = [];
   if (playlistId) {
-    const playlistResponse = await api(
-      "https://www.googleapis.com/youtube/v3/playlistItems?" +
-      new URLSearchParams({ part: "snippet,contentDetails", playlistId, maxResults: "50" })
-    );
-    const playlistData = await playlistResponse.json();
-    if (!playlistResponse.ok) {
-      throw new Error(playlistData.error?.message || "Gagal membaca daftar video.");
+    // Ambil seluruh halaman playlist, bukan hanya 50 video pertama.
+    let pageToken = "";
+    const allVideoIds = [];
+    for (let page = 0; page < 20; page++) {
+      const params = new URLSearchParams({
+        part: "snippet,contentDetails", playlistId, maxResults: "50"
+      });
+      if (pageToken) params.set("pageToken", pageToken);
+      const playlistResponse = await api(
+        "https://www.googleapis.com/youtube/v3/playlistItems?" + params
+      );
+      const playlistData = await playlistResponse.json();
+      if (!playlistResponse.ok) {
+        throw new Error(playlistData.error?.message || "Gagal membaca daftar video.");
+      }
+      allVideoIds.push(...(playlistData.items || [])
+        .map(x => x.contentDetails?.videoId).filter(Boolean));
+      pageToken = playlistData.nextPageToken || "";
+      if (!pageToken) break;
     }
-    const ids = (playlistData.items || []).map(x => x.contentDetails?.videoId).filter(Boolean);
-    if (ids.length) {
+
+    // videos.list menerima maksimal 50 ID per permintaan.
+    for (let offset = 0; offset < allVideoIds.length; offset += 50) {
+      const ids = allVideoIds.slice(offset, offset + 50);
       const videoResponse = await api(
         "https://www.googleapis.com/youtube/v3/videos?" +
         new URLSearchParams({ part: "snippet,statistics", id: ids.join(",") })
@@ -212,14 +226,14 @@ async function runHeryAutoPilot(env, runAt = new Date()) {
       if (!videoResponse.ok) {
         throw new Error(videoData.error?.message || "Gagal membaca statistik video.");
       }
-      videos = (videoData.items || []).map(v => ({
+      videos.push(...(videoData.items || []).map(v => ({
         id: v.id,
         title: v.snippet?.title || "Tanpa judul",
         publishedAt: v.snippet?.publishedAt || "",
         views: Number(v.statistics?.viewCount || 0),
         likes: Number(v.statistics?.likeCount || 0),
         comments: Number(v.statistics?.commentCount || 0)
-      }));
+      })));
     }
   }
 
