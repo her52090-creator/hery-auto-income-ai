@@ -1202,7 +1202,7 @@ if (
                 response_format: { type: "json_object" },
                 chat_template_kwargs: { enable_thinking: false }
               });
-              let raw = String(aiResult?.response || "").trim();
+              let raw = String(aiResult?.response ?? aiResult?.choices?.[0]?.message?.content ?? aiResult?.result?.response ?? "").trim();
               raw = raw.replace(/^\u0060{3}(?:json)?\s*/i, "").replace(/\s*\u0060{3}$/i, "");
               const first = raw.indexOf("{");
               const last = raw.lastIndexOf("}");
