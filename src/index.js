@@ -1172,6 +1172,7 @@ if (
           const safeFallbackTitle = sourceTitle.replace(/[<>]/g, "").slice(0, 82);
           let generated = null;
           let generationMode = "template";
+          let aiFailureReason = null;
 
           // Cloudflare Workers AI is optional until the AI binding is enabled.
           if (env.AI && typeof env.AI.run === "function") {
@@ -1202,7 +1203,13 @@ if (
                 response_format: { type: "json_object" },
                 chat_template_kwargs: { enable_thinking: false }
               });
-              let raw = String(aiResult?.response ?? aiResult?.choices?.[0]?.message?.content ?? aiResult?.result?.response ?? "").trim();
+              const aiContent = aiResult?.response ?? aiResult?.choices?.[0]?.message?.content ?? aiResult?.result?.response ?? "";
+              let raw = typeof aiContent === "string"
+                ? aiContent.trim()
+                : Array.isArray(aiContent)
+                  ? aiContent.map(part => typeof part === "string" ? part : String(part?.text || "")).join("").trim()
+                  : "";
+              if (!raw) aiFailureReason = "Respons AI kosong atau format respons tidak dikenali.";
               raw = raw.replace(/^\u0060{3}(?:json)?\s*/i, "").replace(/\s*\u0060{3}$/i, "");
               const first = raw.indexOf("{");
               const last = raw.lastIndexOf("}");
@@ -1227,9 +1234,20 @@ if (
                   generationMode = "cloudflare-workers-ai";
                 }
               }
+              if (!generated && !aiFailureReason) {
+                aiFailureReason = raw
+                  ? "Respons AI diterima tetapi tidak berisi JSON paket konten yang valid."
+                  : "Workers AI tidak mengembalikan teks.";
+              }
             } catch (aiError) {
-              await heryAutoPilotLog(env, "warning", "AI generatif tidak tersedia; sistem memakai template cadangan.", { error: String(aiError.message || aiError).slice(0, 300) });
+              aiFailureReason = String(aiError.message || aiError).slice(0, 300);
             }
+          }
+          if (!generated && env.AI && typeof env.AI.run === "function") {
+            await heryAutoPilotLog(env, "warning", "AI generatif gagal; sistem memakai template cadangan.", {
+              model: "@cf/google/gemma-4-26b-a4b-it",
+              reason: aiFailureReason || "Respons AI tidak dapat diproses."
+            });
           }
 
           const fallback = {
