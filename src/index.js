@@ -1176,7 +1176,7 @@ if (
           // Cloudflare Workers AI is optional until the AI binding is enabled.
           if (env.AI && typeof env.AI.run === "function") {
             try {
-              const aiResult = await env.AI.run("@cf/meta/llama-3.1-8b-instruct", {
+              const aiResult = await env.AI.run("@cf/google/gemma-4-26b-a4b-it", {
                 messages: [
                   {
                     role: "system",
@@ -1198,7 +1198,9 @@ if (
                   }
                 ],
                 max_tokens: 1200,
-                temperature: 0.65
+                temperature: 0.35,
+                response_format: { type: "json_object" },
+                chat_template_kwargs: { enable_thinking: false }
               });
               let raw = String(aiResult?.response || "").trim();
               raw = raw.replace(/^\u0060{3}(?:json)?\s*/i, "").replace(/\s*\u0060{3}$/i, "");
