@@ -1111,6 +1111,74 @@ if (
     }
 
 
+    // HERY AI VIDEO STUDIO: secure health check for owner-managed ComfyUI server
+    if (path === "/api/video-engine/status" && method === "GET") {
+      const sid = await getSession(request, env);
+      if (!sid) return Response.json({ error: "Login diperlukan" }, { status: 401 });
+
+      const configuredUrl = String(env.VIDEO_ENGINE_URL || "").trim();
+      if (!configuredUrl) {
+        return Response.json({
+          success: true,
+          connected: false,
+          configured: false,
+          engine: "ComfyUI",
+          message: "Server video AI belum dikonfigurasi. Tambahkan VIDEO_ENGINE_URL sebagai Worker variable setelah menyiapkan server GPU milik sendiri."
+        });
+      }
+
+      let engineUrl;
+      try {
+        engineUrl = new URL(configuredUrl);
+        if (engineUrl.protocol !== "https:" || engineUrl.username || engineUrl.password) {
+          throw new Error("URL harus HTTPS dan tidak boleh menyimpan username/password.");
+        }
+        engineUrl.pathname = engineUrl.pathname.replace(/\\/$/, "") + "/system_stats";
+        engineUrl.search = "";
+        engineUrl.hash = "";
+      } catch (error) {
+        return Response.json({
+          success: false, connected: false, configured: true,
+          message: "VIDEO_ENGINE_URL tidak valid: " + String(error.message || error).slice(0, 180)
+        }, { status: 400 });
+      }
+
+      try {
+        const headers = {};
+        if (env.VIDEO_ENGINE_TOKEN) {
+          headers.Authorization = "Bearer " + env.VIDEO_ENGINE_TOKEN;
+        }
+        const response = await fetch(engineUrl.toString(), {
+          method: "GET",
+          headers,
+          signal: AbortSignal.timeout(8000)
+        });
+        if (!response.ok) {
+          return Response.json({
+            success: true, connected: false, configured: true,
+            engine: "ComfyUI",
+            message: "Server merespons HTTP " + response.status + ". Periksa alamat dan autentikasi server."
+          });
+        }
+        const stats = await response.json();
+        return Response.json({
+          success: true, connected: true, configured: true,
+          engine: "ComfyUI",
+          message: "Server ComfyUI merespons. Model dan workflow tetap perlu diperiksa di server.",
+          system: {
+            devices: Array.isArray(stats.devices) ? stats.devices.length : 0,
+            hasSystemStats: true
+          }
+        });
+      } catch (error) {
+        return Response.json({
+          success: true, connected: false, configured: true,
+          engine: "ComfyUI",
+          message: "Server belum dapat dijangkau. Periksa koneksi HTTPS/tunnel, server GPU, dan token akses."
+        });
+      }
+    }
+
     // HERY AI AUTO PILOT: approval queue, logs, and manual analysis
     if (path.startsWith("/api/auto-pilot/")) {
       const sid = await getSession(request, env);
